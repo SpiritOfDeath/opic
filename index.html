@@ -414,7 +414,7 @@
     function renderTabs() {
       const container = document.getElementById("question-tabs");
       container.innerHTML = QUESTIONS.map((q, idx) => `
-        <button id="q-tab-\${idx}" onclick="selectQuestion(\${idx})"
+        <button id="q-tab-${idx}" onclick="selectQuestion(${idx})"
           class="shrink-0 px-3 py-1.5 rounded-lg font-bold transition ${
             idx === currentQIndex
               ? "bg-white text-indigo-900 shadow-sm"
@@ -534,7 +534,7 @@
         const isPausedThis = (currentPlayingSentenceIdx === idx && isPausedAll);
 
         return `
-          <div id="sentence-card-\${idx}" class="sentence-card bg-white rounded-2xl p-4 border border-slate-200 shadow-sm transition-all duration-200 \${isPlayingThis ? 'playing' : ''} ${isPausedThis ? 'paused-card' : ''}">
+          <div id="sentence-card-${idx}" class="sentence-card bg-white rounded-2xl p-4 border border-slate-200 shadow-sm transition-all duration-200 ${isPlayingThis ? 'playing' : ''} ${isPausedThis ? 'paused-card' : ''}">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-extrabold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">#${idx + 1}</span>
               <button onclick="speakSingleSentence(${idx})" class="text-xs bg-indigo-50 hover:bg-indigo-100 active:bg-indigo-200 text-indigo-700 font-bold px-3 py-1 rounded-lg transition">
@@ -869,4 +869,28 @@
       const mySession = ++playSessionId;
       const q = QUESTIONS[currentQIndex];
       highlightSentenceCard(idx, false);
-      upd
+      updateCarPlayMetadata(`문장 #${idx + 1}: ${q.sentences[idx].ko}`);
+      updateAudioUI(`🚗 CarPlay로 #${idx + 1}번 문장 낭독 중...`, "playing");
+      speakSingleText(q.sentences[idx].en, () => {
+        if (mySession === playSessionId) {
+          stopCarPlayStream();
+          highlightSentenceCard(-1);
+          updateAudioUI("차량/블루투스 오디오 대기 중", "idle");
+        }
+      }, true);
+    }
+
+    function changeSpeed(val) {
+      speechRate = parseFloat(val);
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        getBestEnglishVoice();
+      };
+    }
+
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
