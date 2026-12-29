@@ -675,4 +675,198 @@
     // ==========================================
     // 4. [iOS Safari & Android Chrome] 일시정지/이어듣기 지원 오디오 엔진
     // ==========================================
-    function 
+    function getBestEnglishVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices || voices.length === 0) return null;
+
+      return (
+        voices.find(v => (v.lang === "en-US" || v.lang === "en_US") && (v.name.includes("Samantha") || v.name.includes("Enhanced") || v.name.includes("Premium"))) ||
+        voices.find(v => (v.lang === "en-US" || v.lang === "en_US") && (v.name.includes("Google") || v.name.includes("Natural"))) ||
+        voices.find(v => v.lang === "en-US" || v.lang === "en_US") ||
+        voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en")) ||
+        null
+      );
+    }
+
+    function updateAudioUI(statusText, state) {
+      // state: 'playing' | 'paused' | 'idle'
+      const dot = document.getElementById("audio-status-dot");
+      const text = document.getElementById("audio-status-text");
+      const btn = document.getElementById("play-pause-btn");
+
+      text.innerText = statusText;
+
+      if (state === "playing") {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping";
+      } else if (state === "paused") {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500";
+      } else {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-slate-300";
+      }
+
+      if (isPlayingAll) {
+        btn.innerHTML = "⏸️ 일시정지";
+        btn.className = "col-span-2 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5";
+      } else if (isPausedAll) {
+        btn.innerHTML = `▶️ 이어듣기 (#${pausedSentenceIdx + 1}번부터)`;
+        btn.className = "col-span-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5";
+      } else {
+        btn.innerHTML = "▶️ 전체 연속 낭독";
+        btn.className = "col-span-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5";
+      }
+    }
+
+    function highlightSentenceCard(idx, isPausedState = false) {
+      currentPlayingSentenceIdx = idx;
+      const q = QUESTIONS[currentQIndex];
+      q.sentences.forEach((_, i) => {
+        const card = document.getElementById(`sentence-card-${i}`);
+        if (!card) return;
+        card.classList.remove("playing", "paused-card");
+        if (i === idx) {
+          card.classList.add(isPausedState ? "paused-card" : "playing");
+          card.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      });
+    }
+
+    // [완전 정지] 처음 상태로 리셋
+    function stopAllAudio() {
+      playSessionId++;
+      isPlayingAll = false;
+      isPausedAll = false;
+      pausedSentenceIdx = 0;
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      stopCarPlayStream();
+      highlightSentenceCard(-1);
+      updateAudioUI("차량/블루투스 오디오 대기 중", "idle");
+    }
+
+    // [일시 정지] 현재 문장 번호를 저장하고 멈춤
+    function pausePlayAll() {
+      if (!isPlayingAll) return;
+      playSessionId++;
+      isPlayingAll = false;
+      isPausedAll = true;
+      pausedSentenceIdx = currentPlayingSentenceIdx >= 0 ? currentPlayingSentenceIdx : 0;
+
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      stopCarPlayStream();
+      highlightSentenceCard(pausedSentenceIdx, true);
+      updateAudioUI(`⏸️ #${pausedSentenceIdx + 1}번 문장에서 일시정지됨`, "paused");
+    }
+
+    // [재생 / 일시정지 / 이어듣기 통합 핸들러]
+    function handlePlayPause() {
+      if (isPlayingAll) {
+        pausePlayAll();
+      } else if (isPausedAll) {
+        startPlayAllFrom(pausedSentenceIdx);
+      } else {
+        startPlayAllFrom(0);
+      }
+    }
+
+    function startPlayAllFrom(startIdx) {
+      playSessionId++;
+      isPlayingAll = true;
+      isPausedAll = false;
+      const mySession = playSessionId;
+      const q = QUESTIONS[currentQIndex];
+
+      startCarPlayStream();
+
+      function playStep(idx) {
+        if (!isPlayingAll || mySession !== playSessionId) return;
+
+        if (idx >= q.sentences.length) {
+          if (document.getElementById("loop-checkbox").checked) {
+            playStep(0);
+          } else {
+            isPlayingAll = false;
+            isPausedAll = false;
+            pausedSentenceIdx = 0;
+            stopCarPlayStream();
+            highlightSentenceCard(-1);
+            updateAudioUI("전체 연속 낭독 완료!", "idle");
+          }
+          return;
+        }
+
+        pausedSentenceIdx = idx;
+        highlightSentenceCard(idx, false);
+        updateCarPlayMetadata(`#${idx + 1}/${q.sentences.length} · ${q.sentences[idx].ko}`);
+        updateAudioUI(`🚗 CarPlay 연속 낭독 중 (#${idx + 1} / ${q.sentences.length})`, "playing");
+
+        speakSingleText(q.sentences[idx].en, () => {
+          if (isPlayingAll && mySession === playSessionId) {
+            playStep(idx + 1);
+          }
+        }, false);
+      }
+
+      playStep(startIdx);
+    }
+
+    function speakSingleText(text, onFinish, forceCancel = true) {
+      if (!("speechSynthesis" in window)) {
+        alert("이 브라우저는 음성 합성을 지원하지 않습니다.");
+        return;
+      }
+
+      startCarPlayStream();
+
+      if (forceCancel) {
+        window.speechSynthesis.cancel();
+      }
+
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      window.activeUtterance = utterance;
+
+      const voice = getBestEnglishVoice();
+      if (voice) utterance.voice = voice;
+      utterance.lang = "en-US";
+      utterance.rate = speechRate;
+
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        if (onFinish) onFinish();
+      };
+
+      utterance.onend = done;
+      utterance.onerror = done;
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function speakQuestion() {
+      stopAllAudio();
+      const mySession = ++playSessionId;
+      const q = QUESTIONS[currentQIndex];
+      updateCarPlayMetadata("질문 듣기");
+      updateAudioUI("🚗 CarPlay로 질문 낭독 중...", "playing");
+      speakSingleText(q.qEn, () => {
+        if (mySession === playSessionId) {
+          stopCarPlayStream();
+          updateAudioUI("차량/블루투스 오디오 대기 중", "idle");
+        }
+      }, true);
+    }
+
+    function speakSingleSentence(idx) {
+      stopAllAudio();
+      const mySession = ++playSessionId;
+      const q = QUESTIONS[currentQIndex];
+      highlightSentenceCard(idx, false);
+      upd
