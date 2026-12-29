@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>OPIc Master Pro - 올인원 마스터판 (인천/단독주택 15문항)</title>
+  <title>OPIc Master Pro - 단어장 & 올인원 마스터판 (인천/단독주택 15문항)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 0 0 230px 0;
+      padding: 0 0 235px 0;
       background-color: #f8fafc;
       color: #1e293b;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -61,6 +61,27 @@
       background-color: #fffbeb;
       box-shadow: 0 4px 12px rgba(245, 158, 11, 0.15);
     }
+    .vocab-card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 10px;
+      transition: all 0.15s;
+    }
+    .vocab-card.playing {
+      border: 2px solid #4f46e5;
+      background-color: #f5f3ff;
+    }
+    .vocab-card.starred {
+      border-color: #f59e0b;
+      background-color: #fffbeb;
+    }
+    .vocab- blurred {
+      filter: blur(6px);
+      user-select: none;
+      cursor: pointer;
+    }
     .shadow-bar-wrap {
       display: none;
       margin-top: 10px;
@@ -100,15 +121,18 @@
 
   <!-- 상단 헤더 -->
   <header style="background-color:#312e81; color:#fff; position:sticky; top:0; z-index:20; box-shadow:0 2px 8px rgba(0,0,0,0.12);">
-    <div style="max-width:768px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; justify-content:space-between;">
+    <div style="max-width:768px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
       <div>
-        <div style="display:flex; align-items:center; gap:8px;">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
           <span style="font-weight:800; font-size:17px;">OPIc Master Pro</span>
-          <button type="button" id="mock-mode-btn" onclick="toggleMockExamMode()" style="background:#f59e0b; color:#1e1b4b; font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; border:none;">
-            🎯 실전 모의고사 OFF
+          <button type="button" id="vocab-mode-btn" onclick="toggleVocabView()" style="background:#38bdf8; color:#0f172a; font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px; border:none;">
+            📚 핵심 단어장
+          </button>
+          <button type="button" id="mock-mode-btn" onclick="toggleMockExamMode()" style="background:#f59e0b; color:#1e1b4b; font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px; border:none;">
+            🎯 실전 모의고사
           </button>
         </div>
-        <p style="font-size:11px; color:#c7d2fe; margin:3px 0 0 0;">인천·단독주택 15문항 · 2회 반복 · 전 문항 순환 · CarPlay</p>
+        <p style="font-size:11px; color:#c7d2fe; margin:3px 0 0 0;">인천·단독주택 15문항 + 시험 전날 5분 핵심 단어장 30선</p>
       </div>
       <div style="text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:3px;">
         <span id="progress-badge" style="background:#4338ca; font-size:11px; padding:3px 8px; border-radius:6px; font-weight:700;">Q01 / 15</span>
@@ -124,97 +148,137 @@
   <!-- 메인 컨테이너 -->
   <main style="max-width:768px; margin:14px auto 0 auto; padding:0 16px;">
 
-    <!-- 현재 질문 카드 (+ 암기 완료 체크 버튼) -->
-    <section style="background:#fff; border-radius:16px; padding:16px; border:1px solid #e2e8f0; margin-bottom:14px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
-        <span id="q-category" style="font-size:12px; font-weight:700; color:#4f46e5; background:#eef2ff; padding:4px 10px; border-radius:6px;">자기소개</span>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <button type="button" id="complete-toggle-btn" onclick="toggleQuestionCompleted()" style="font-size:12px; background:#f1f5f9; color:#475569; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid #cbd5e1;">
-            ⬜ 암기 완료 체크
+    <!-- ========================================== -->
+    <!-- [신규] 📚 시험 전날 5분 핵심 단어장 전용 뷰 -->
+    <!-- ========================================== -->
+    <section id="vocab-view-section" style="display:none;">
+      <div style="background:#0f172a; color:#ffffff; border-radius:16px; padding:16px; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+          <div>
+            <span style="background:#38bdf8; color:#0f172a; font-size:11px; font-weight:800; padding:3px 8px; border-radius:6px;">D-1 & 대기실 필수</span>
+            <h2 style="font-size:17px; font-weight:800; margin:6px 0 2px 0;">📚 시험 직전 핵심 단어·숙어 30선</h2>
+            <p style="font-size:12px; color:#94a3b8; margin:0;">이 30개 표현만 입에 붙어도 IM1~IM2 문장이 막힘없이 나옵니다.</p>
+          </div>
+          <button type="button" onclick="toggleVocabView()" style="background:#334155; color:#f8fafc; font-size:12px; font-weight:700; padding:8px 12px; border-radius:10px; border:none;">
+            ↩️ 15문항 스크립트로 돌아가기
           </button>
-          <button type="button" onclick="speakQuestion()" style="font-size:12px; background:#f1f5f9; color:#334155; font-weight:600; padding:6px 10px; border-radius:8px; border:none;">
-            🔊 질문 듣기
+        </div>
+
+        <!-- 단어장 필터 & 암기 테스트 컨트롤 -->
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; padding-top:12px; border-top:1px solid #1e293b;">
+          <button type="button" id="vocab-hide-ko-btn" onclick="toggleVocabHideKo()" style="background:#1e293b; color:#e2e8f0; font-size:11px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid #475569;">
+            🙈 한글 뜻 가리기
           </button>
-          <button type="button" onclick="toggleKoQuestion()" style="font-size:12px; background:#f1f5f9; color:#334155; font-weight:600; padding:6px 10px; border-radius:8px; border:none;">
-            해석
+          <button type="button" id="vocab-hide-en-btn" onclick="toggleVocabHideEn()" style="background:#1e293b; color:#e2e8f0; font-size:11px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid #475569;">
+            🙈 영어 표현 가리기
+          </button>
+          <button type="button" id="vocab-star-filter-btn" onclick="toggleVocabStarFilter()" style="background:#1e293b; color:#fcd34d; font-size:11px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid #f59e0b;">
+            ⭐ 별표 단어만 보기 (전체)
+          </button>
+          <button type="button" id="vocab-play-all-btn" onclick="togglePlayAllVocab()" style="background:#10b981; color:#0f172a; font-size:11px; font-weight:800; padding:6px 12px; border-radius:8px; border:none; margin-left:auto;">
+            ▶️ 단어 30개 연속 듣기
           </button>
         </div>
       </div>
-      <h1 id="q-en" style="font-size:16px; font-weight:700; color:#0f172a; margin:8px 0 4px 0;"></h1>
-      <p id="q-ko" style="font-size:13px; color:#64748b; margin:6px 0 0 0;"></p>
+
+      <!-- 카테고리 필터 탭 -->
+      <div id="vocab-cat-tabs" class="no-scrollbar" style="display:flex; gap:6px; overflow-x:auto; margin-bottom:12px; padding-bottom:4px;">
+      </div>
+
+      <!-- 단어 카드 리스트 -->
+      <div id="vocab-list-container"></div>
     </section>
 
-    <!-- [신규] 🎯 실전 모의고사 전용 패널 (모의고사 모드 ON 일 때만 표시) -->
-    <section id="mock-exam-panel" style="display:none; background:#1e1b4b; color:#ffffff; border-radius:18px; padding:20px; margin-bottom:16px; box-shadow:0 8px 20px rgba(30,27,75,0.25);">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
-        <span style="background:#f59e0b; color:#1e1b4b; font-size:12px; font-weight:800; padding:4px 10px; border-radius:999px;">🎯 실전 모의고사 모드</span>
-        <button type="button" onclick="pickRandomQuestionForMock()" style="background:#312e81; color:#e0e7ff; font-size:12px; font-weight:700; padding:6px 12px; border-radius:8px; border:1px solid #4f46e5;">
-          🎲 랜덤 문제 뽑기
-        </button>
-      </div>
-
-      <p id="mock-status-title" style="font-size:16px; font-weight:800; color:#fef3c7; margin:6px 0;">
-        1단계: 아래 [시험 시작]을 누르면 에바(Eva)가 질문을 읽습니다.
-      </p>
-      <p id="mock-status-desc" style="font-size:13px; color:#c7d2fe; margin:0 0 14px 0;">
-        질문이 끝나면 자동으로 40초 답변 타이머가 작동합니다. 스크립트를 보지 않고 영어로 답변해 보세요!
-      </p>
-
-      <!-- 40초 타이머 게이지 -->
-      <div style="background:#312e81; border-radius:999px; height:12px; overflow:hidden; margin-bottom:8px;">
-        <div id="mock-timer-bar" style="height:100%; width:100%; background:#34d399; transition:width 0.2s linear;"></div>
-      </div>
-      <div style="display:flex; justify-content:space-between; font-size:12px; color:#a5b4fc; margin-bottom:16px;">
-        <span>답변 제한 시간</span>
-        <span id="mock-timer-text" style="font-weight:800; color:#34d399; font-size:14px;">40초 대기</span>
-      </div>
-
-      <!-- 모의고사 컨트롤 버튼 -->
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <button type="button" id="mock-start-btn" onclick="startMockTestQuestion()" style="background:#10b981; color:#ffffff; font-weight:800; padding:12px; border-radius:12px; border:none; font-size:14px;">
-          ▶️ 질문 듣고 답변 시작
-        </button>
-        <button type="button" onclick="revealMockScript()" style="background:#4f46e5; color:#ffffff; font-weight:700; padding:12px; border-radius:12px; border:none; font-size:13px;">
-          👀 모범답안 보이기/숨기기
-        </button>
-      </div>
-    </section>
-
-    <!-- 일반 학습 영역 (4단계 점진 소거 탭 + 문장 리스트) -->
-    <div id="study-area-wrap">
-      <!-- 4단계 점진 소거 모드 선택 탭 -->
-      <section style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:14px;">
-        <button type="button" onclick="setStage(1)" id="stage-btn-1" style="font-size:12px; font-weight:700; border:1px solid #e2e8f0; display:flex; flex-direction:column; align-items:center;">
-          <span>1단계: 원문</span>
-          <span style="font-size:10px; font-weight:400; margin-top:2px;">전체 스크립트</span>
-        </button>
-        <button type="button" onclick="setStage(2)" id="stage-btn-2" style="font-size:12px; font-weight:700; border:1px solid #e2e8f0; display:flex; flex-direction:column; align-items:center;">
-          <span>2단계: 청킹</span>
-          <span style="font-size:10px; font-weight:400; margin-top:2px;">핵심 빈칸</span>
-        </button>
-        <button type="button" onclick="setStage(3)" id="stage-btn-3" style="font-size:12px; font-weight:700; border:1px solid #e2e8f0; display:flex; flex-direction:column; align-items:center;">
-          <span>3단계: 초성</span>
-          <span style="font-size:10px; font-weight:400; margin-top:2px;">첫 글자 힌트</span>
-        </button>
-        <button type="button" onclick="setStage(4)" id="stage-btn-4" style="font-size:12px; font-weight:700; border:1px solid #e2e8f0; display:flex; flex-direction:column; align-items:center;">
-          <span>4단계: 블라인드</span>
-          <span style="font-size:10px; font-weight:400; margin-top:2px;">한글 보고 영작</span>
-        </button>
-      </section>
-
-      <!-- 편의 컨트롤 바 -->
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-        <span style="font-size:12px; color:#64748b;">💡 빈칸을 터치하면 정답이 표시됩니다.</span>
-        <div style="display:flex; gap:8px;">
-          <button type="button" onclick="revealAllBlanks(true)" style="font-size:12px; color:#4f46e5; font-weight:600; background:none; border:none;">전체 정답 보기</button>
-          <span style="color:#cbd5e1;">|</span>
-          <button type="button" onclick="revealAllBlanks(false)" style="font-size:12px; color:#64748b; font-weight:600; background:none; border:none;">다시 가리기</button>
+    <!-- ========================================== -->
+    <!-- 기존 15문항 학습 & 모의고사 뷰 -->
+    <!-- ========================================== -->
+    <div id="main-question-view">
+      <!-- 현재 질문 카드 (+ 암기 완료 체크 버튼) -->
+      <section style="background:#fff; border-radius:16px; padding:16px; border:1px solid #e2e8f0; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+          <span id="q-category" style="font-size:12px; font-weight:700; color:#4f46e5; background:#eef2ff; padding:4px 10px; border-radius:6px;">자기소개</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" id="complete-toggle-btn" onclick="toggleQuestionCompleted()" style="font-size:12px; background:#f1f5f9; color:#475569; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid #cbd5e1;">
+              ⬜ 암기 완료 체크
+            </button>
+            <button type="button" onclick="speakQuestion()" style="font-size:12px; background:#f1f5f9; color:#334155; font-weight:600; padding:6px 10px; border-radius:8px; border:none;">
+              🔊 질문 듣기
+            </button>
+            <button type="button" onclick="toggleKoQuestion()" style="font-size:12px; background:#f1f5f9; color:#334155; font-weight:600; padding:6px 10px; border-radius:8px; border:none;">
+              해석
+            </button>
+          </div>
         </div>
-      </div>
-
-      <!-- 문장 리스트 영역 -->
-      <section id="sentence-list">
+        <h1 id="q-en" style="font-size:16px; font-weight:700; color:#0f172a; margin:8px 0 4px 0;"></h1>
+        <p id="q-ko" style="font-size:13px; color:#64748b; margin:6px 0 0 0;"></p>
       </section>
+
+      <!-- 🎯 실전 모의고사 전용 패널 -->
+      <section id="mock-exam-panel" style="display:none; background:#1e1b4b; color:#ffffff; border-radius:18px; padding:20px; margin-bottom:16px; box-shadow:0 8px 20px rgba(30,27,75,0.25);">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+          <span style="background:#f59e0b; color:#1e1b4b; font-size:12px; font-weight:800; padding:4px 10px; border-radius:999px;">🎯 실전 모의고사 모드</span>
+          <button type="button" onclick="pickRandomQuestionForMock()" style="background:#312e81; color:#e0e7ff; font-size:12px; font-weight:700; padding:6px 12px; border-radius:8px; border:1px solid #4f46e5;">
+            🎲 랜덤 문제 뽑기
+          </button>
+        </div>
+
+        <p id="mock-status-title" style="font-size:16px; font-weight:800; color:#fef3c7; margin:6px 0;">
+          1단계: 아래 [질문 듣고 답변 시작]을 누르면 에바(Eva)가 질문을 읽습니다.
+        </p>
+        <p id="mock-status-desc" style="font-size:13px; color:#c7d2fe; margin:0 0 14px 0;">
+          질문이 끝나면 자동으로 40초 답변 타이머가 작동합니다. 스크립트를 보지 않고 영어로 답변해 보세요!
+        </p>
+
+        <div style="background:#312e81; border-radius:999px; height:12px; overflow:hidden; margin-bottom:8px;">
+          <div id="mock-timer-bar" style="height:100%; width:100%; background:#34d399; transition:width 0.2s linear;"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12px; color:#a5b4fc; margin-bottom:16px;">
+          <span>답변 제한 시간</span>
+          <span id="mock-timer-text" style="font-weight:800; color:#34d399; font-size:14px;">40초 대기</span>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" id="mock-start-btn" onclick="startMockTestQuestion()" style="background:#10b981; color:#ffffff; font-weight:800; padding:12px; border-radius:12px; border:none; font-size:14px;">
+            ▶️ 질문 듣고 답변 시작
+          </button>
+          <button type="button" onclick="revealMockScript()" style="background:#4f46e5; color:#ffffff; font-weight:700; padding:12px; border-radius:12px; border:none; font-size:13px;">
+            👀 모범답안 보이기/숨기기
+          </button>
+        </div>
+      </section>
+
+      <!-- 일반 학습 영역 (4단계 점진 소거 탭 + 문장 리스트) -->
+      <div id="study-area-wrap">
+        <section style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:14px;">
+          <button type="button" onclick="setStage(1)" id="stage-btn-1" style="font-size:12px; font-weight:700; border:1px solid #e2e8f0; display:flex; flex-direction:column; align-items:center;">
+            <span>1단계: 원문</span>
+            <span style="font-size:10px; font-weight:400; margin-top:2px;">전체 스크립트</span>
+          </button>
+          <button type="button" onclick="setStage(2)" id="stage-btn-2" style="font-size:12px; font-weight:700; border:1px solid #e2e8f0; display:flex; flex-direction:column; align-items:center;">
+            <span>2단계: 청킹</span>
+            <span style="font-size:10px; font-weight:400; margin-top:2px;">핵심 빈칸</span>
+          </button>
+          <button type="button" onclick="setStage(3)" id="stage-btn-3" style="font-size:12px; font-weight:700; border:1px solid #e2e8f0; display:flex; flex-direction:column; align-items:center;">
+            <span>3단계: 초성</span>
+            <span style="font-size:10px; font-weight:400; margin-top:2px;">첫 글자 힌트</span>
+          </button>
+          <button type="button" onclick="setStage(4)" id="stage-btn-4" style="font-size:12px; font-weight:700; border:1px solid #e2e8f0; display:flex; flex-direction:column; align-items:center;">
+            <span>4단계: 블라인드</span>
+            <span style="font-size:10px; font-weight:400; margin-top:2px;">한글 보고 영작</span>
+          </button>
+        </section>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <span style="font-size:12px; color:#64748b;">💡 빈칸을 터치하면 정답이 표시됩니다.</span>
+          <div style="display:flex; gap:8px;">
+            <button type="button" onclick="revealAllBlanks(true)" style="font-size:12px; color:#4f46e5; font-weight:600; background:none; border:none;">전체 정답 보기</button>
+            <span style="color:#cbd5e1;">|</span>
+            <button type="button" onclick="revealAllBlanks(false)" style="font-size:12px; color:#64748b; font-weight:600; background:none; border:none;">다시 가리기</button>
+          </div>
+        </div>
+
+        <section id="sentence-list"></section>
+      </div>
     </div>
 
   </main>
@@ -223,7 +287,7 @@
   <footer style="position:fixed; bottom:0; left:0; right:0; background:#ffffff; border-top:1px solid #e2e8f0; padding:10px 14px 14px 14px; z-index:30; box-shadow:0 -4px 12px rgba(0,0,0,0.06);">
     <div style="max-width:768px; margin:0 auto; display:flex; flex-direction:column; gap:7px;">
       
-      <!-- 1열: 재생 상태 표시줄 & 재생 범위(1문항 반복 vs Q01~Q15 전체 순환) -->
+      <!-- 1열: 재생 상태 표시줄 & 재생 범위 -->
       <div style="display:flex; align-items:center; justify-content:space-between; font-size:12px; gap:6px; flex-wrap:wrap;">
         <div style="display:flex; align-items:center; gap:6px;">
           <span id="audio-status-dot" style="width:10px; height:10px; border-radius:999px; background:#cbd5e1; display:inline-block;"></span>
@@ -239,7 +303,7 @@
         </div>
       </div>
 
-      <!-- 2열: 배속 & 문장별 반복 횟수(1회/2회/3회) & 따라할 시간 텀 -->
+      <!-- 2열: 배속 & 문장별 반복 횟수 & 따라할 시간 텀 -->
       <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; background:#f8fafc; padding:6px 8px; border-radius:10px; border:1px solid #e2e8f0; font-size:11px;">
         <div style="display:flex; align-items:center; justify-content:space-between;">
           <label for="speed-select" style="color:#475569; font-weight:700;">⚡배속</label>
@@ -268,7 +332,7 @@
         </div>
       </div>
 
-      <!-- 3열: 메인 컨트롤 버튼 (질문듣기 / 재생·일시정지 / 완전정지) -->
+      <!-- 3열: 메인 컨트롤 버튼 -->
       <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
         <button type="button" onclick="speakQuestion()" style="grid-column:span 1; background:#f1f5f9; color:#1e293b; font-weight:700; padding:11px 6px; border-radius:12px; border:none; font-size:13px;">
           🎧 질문만
@@ -284,6 +348,57 @@
   </footer>
 
   <script>
+    // ==========================================
+    // 0. [신규] 시험 전날 5분 핵심 단어·숙어 30선 데이터
+    // ==========================================
+    const VOCAB_CATEGORIES = [
+      { id: "ALL", name: "전체 (30)" },
+      { id: "CHEAT", name: "① 만능 치트키 (8)" },
+      { id: "HOME", name: "② 인천·단독주택·집콕 (7)" },
+      { id: "LIFE", name: "③ 공원·카페·쇼핑·여행 (8)" },
+      { id: "PAST", name: "④ 과거시제·롤플레이·돌발 (7)" }
+    ];
+
+    const VOCAB_LIST = [
+      // ① 만능 치트키
+      { id: "V01", cat: "CHEAT", en: "When it comes to ~", ko: "~에 관해서라면 (만능 첫 문장 말문 트기)", ex: "When it comes to my home, I live in Incheon." },
+      { id: "V02", cat: "CHEAT", en: "relieve my stress", ko: "스트레스를 풀다 (어떤 주제든 만능 이유)", ex: "It helps me relieve my stress." },
+      { id: "V03", cat: "CHEAT", en: "refresh my mind", ko: "기분을 전환하다 / 머리를 식히다", ex: "Walking in the park refreshes my mind." },
+      { id: "V04", cat: "CHEAT", en: "Thanks to my smartphone", ko: "스마트폰 덕분에 (분량 늘리기 치트키)", ex: "Thanks to my smartphone, I can listen to music anywhere." },
+      { id: "V05", cat: "CHEAT", en: "In my free time", ko: "여가 시간에 / 한가할 때", ex: "In my free time, I usually watch movies at home." },
+      { id: "V06", cat: "CHEAT", en: "On weekdays / On weekends", ko: "평일에는 / 주말에는 (비교 전개용)", ex: "On weekdays I am busy, but on weekends I have free time." },
+      { id: "V07", cat: "CHEAT", en: "Most of all", ko: "무엇보다도 (결론 강조 연결어)", ex: "Most of all, it is very good for my health." },
+      { id: "V08", cat: "CHEAT", en: "an important part of my life", ko: "내 삶에서 아주 중요한 부분 (만능 마무리)", ex: "My house is a very important part of my life." },
+
+      // ② 인천·단독주택·집콕
+      { id: "V09", cat: "HOME", en: "a cozy house in Incheon", ko: "인천에 있는 아늑한 단독주택", ex: "I live in a cozy house in Incheon." },
+      { id: "V10", cat: "HOME", en: "a small yard", ko: "작은 마당 (단독주택 묘사 핵심 포인트)", ex: "My house has a small yard and a living room." },
+      { id: "V11", cat: "HOME", en: "quiet and comfortable", ko: "조용하고 편안한", ex: "I love my home because it is very quiet and comfortable." },
+      { id: "V12", cat: "HOME", en: "all day long", ko: "하루 종일", ex: "I cook delicious food and watch movies all day long." },
+      { id: "V13", cat: "HOME", en: "without thinking too much", ko: "아무 생각 없이 편하게 (영화/TV 감상 이유)", ex: "Comedy movies are easy to enjoy without thinking too much." },
+      { id: "V14", cat: "HOME", en: "catchy and energetic", ko: "(멜로디가) 귀에 쏙 들어오고 신나는", ex: "The melodies are very catchy and energetic." },
+      { id: "V15", cat: "HOME", en: "search for easy recipes", ko: "쉬운 요리 레시피를 검색하다", ex: "I usually search for easy recipes on YouTube." },
+
+      // ③ 공원·카페·쇼핑·여행
+      { id: "V16", cat: "LIFE", en: "takes 5 minutes on foot", ko: "걸어서 5분 걸린다 (집 근처 공원/카페)", ex: "It is very close, so it only takes 5 minutes on foot." },
+      { id: "V17", cat: "LIFE", en: "a nice walking track", ko: "좋은 산책로 / 걷기 트랙", ex: "There are green trees and a nice walking track." },
+      { id: "V18", cat: "LIFE", en: "tough sports", ko: "격한 운동 (운동안함 방어용 표현)", ex: "Honestly, I do not like tough sports." },
+      { id: "V19", cat: "LIFE", en: "the atmosphere is cozy and trendy", ko: "분위기가 아늑하고 트렌디하다 (카페 묘사)", ex: "I go there because the atmosphere is very cozy and trendy." },
+      { id: "V20", cat: "LIFE", en: "daily items", ko: "생필품 (온라인 쇼핑 품목)", ex: "I usually buy daily items on my smartphone." },
+      { id: "V21", cat: "LIFE", en: "read reviews and compare prices", ko: "리뷰를 읽고 가격을 비교하다", ex: "Before buying, I always read reviews and compare prices." },
+      { id: "V22", cat: "LIFE", en: "ocean view is amazing", ko: "바다 전망이 끝내준다 (국내여행 제주/부산)", ex: "The scenery is beautiful, and the ocean view is amazing." },
+      { id: "V23", cat: "LIFE", en: "forget my worries", ko: "걱정을 잊다", ex: "Traveling always helps me forget my worries." },
+
+      // ④ 과거시제·롤플레이·돌발
+      { id: "V24", cat: "PAST", en: "went / ate / took / talked", ko: "갔다 / 먹었다 / (사진)찍었다 / 대화했다 (과거시제 필수 4총사)", ex: "We ate delicious food and took a lot of pictures." },
+      { id: "V25", cat: "PAST", en: "an unexpected incident", ko: "예상치 못한 사건/문제 (콤보 3번 사건용)", ex: "I remember an unexpected incident from a few months ago." },
+      { id: "V26", cat: "PAST", en: "worked out well in the end", ko: "결국 다 잘 해결되었다 (해피엔딩 마무리)", ex: "Fortunately, everything worked out well in the end." },
+      { id: "V27", cat: "PAST", en: "Compared to the past", ko: "과거와 비교하면 (과거 vs 현재 비교용)", ex: "Compared to the past, my life has become much happier." },
+      { id: "V28", cat: "PAST", en: "I caught a bad cold today", ko: "오늘 심한 감기에 걸렸다 (롤플레이 12번 만능 핑계)", ex: "I am so sorry, but I caught a bad cold today." },
+      { id: "V29", cat: "PAST", en: "Can we reschedule for next week?", ko: "다음 주로 일정을 다시 잡아도 될까요? (대안 제시)", ex: "I cannot make it today. Can we reschedule for next week?" },
+      { id: "V30", cat: "PAST", en: "public transportation is convenient", ko: "대중교통이 편리하다 (인천 교통 돌발 방어)", ex: "In Incheon, public transportation is very convenient." }
+    ];
+
     // ==========================================
     // 1. IM1~2 12개 황금 서베이 전체 커버리지 + 돌발/롤플레이 (총 15문항)
     // ==========================================
@@ -505,17 +620,25 @@
     ];
 
     // ==========================================
-    // 2. UI 상태 관리 (완료 체크 / 2회 반복 / 전체 순환 / 모의고사 포함)
+    // 2. UI 상태 관리 (단어장 / 완료 체크 / 2회 반복 / 전체 순환 / 모의고사)
     // ==========================================
     let currentQIndex = 0;
     let currentStage = 2;
     let showKoQuestion = true;
     let speechRate = 1.0;
-    let sentenceRepeatCount = 2; // 기본 문장당 2번씩 반복 읽기
-    let shadowDelaySec = 3;      // 기본 3초 따라하기 텀
-    let playScope = "all_loop";  // 'all_loop' (Q01~Q15 전체 순환) | 'single_loop' | 'single_once'
+    let sentenceRepeatCount = 2;
+    let shadowDelaySec = 3;
+    let playScope = "all_loop";
 
-    let completedMap = {};       // { Q01: true, ... }
+    let completedMap = {};
+    let vocabStarMap = {};
+    let isVocabView = false;
+    let currentVocabCat = "ALL";
+    let hideVocabKo = false;
+    let hideVocabEn = false;
+    let onlyStarredVocab = false;
+    let isPlayingAllVocab = false;
+
     let isMockExamMode = false;
     let mockScriptVisible = false;
     let mockTimerId = null;
@@ -541,15 +664,16 @@
       return word;
     }
 
-    function loadCompletedState() {
+    function loadSavedData() {
       try {
-        const raw = localStorage.getItem("opic_master_completed_v1");
-        if (raw) {
-          completedMap = JSON.parse(raw) || {};
-        }
-      } catch (e) {
-        completedMap = {};
-      }
+        const rawComp = localStorage.getItem("opic_master_completed_v1");
+        if (rawComp) completedMap = JSON.parse(rawComp) || {};
+      } catch (e) { completedMap = {}; }
+
+      try {
+        const rawStar = localStorage.getItem("opic_master_vocab_star_v1");
+        if (rawStar) vocabStarMap = JSON.parse(rawStar) || {};
+      } catch (e) { vocabStarMap = {}; }
     }
 
     function saveCompletedState() {
@@ -558,15 +682,250 @@
       } catch (e) {}
     }
 
+    function saveVocabStarState() {
+      try {
+        localStorage.setItem("opic_master_vocab_star_v1", JSON.stringify(vocabStarMap));
+      } catch (e) {}
+    }
+
     function initApp() {
-      loadCompletedState();
+      loadSavedData();
       renderTabs();
       renderQuestion();
       updateStageButtons();
+      renderVocabCategories();
+      renderVocabList();
       setupMediaSessionHandlers();
     }
 
-    // [기능 1] 문항 암기 완료 체크 토글
+    // ==========================================
+    // [신규] 📚 핵심 단어장 UI 및 오디오 컨트롤
+    // ==========================================
+    function toggleVocabView() {
+      stopAllAudio();
+      isVocabView = !isVocabView;
+      if (isVocabView && isMockExamMode) {
+        isMockExamMode = false;
+        updateMockExamView();
+      }
+      updateMainViewVisibility();
+    }
+
+    function updateMainViewVisibility() {
+      const vocabSec = document.getElementById("vocab-view-section");
+      const mainSec = document.getElementById("main-question-view");
+      const vocabBtn = document.getElementById("vocab-mode-btn");
+
+      if (vocabSec) vocabSec.style.display = isVocabView ? "block" : "none";
+      if (mainSec) mainSec.style.display = isVocabView ? "none" : "block";
+
+      if (vocabBtn) {
+        if (isVocabView) {
+          vocabBtn.innerText = "📚 단어장 열림 (닫기)";
+          vocabBtn.style.backgroundColor = "#10b981";
+          vocabBtn.style.color = "#ffffff";
+        } else {
+          vocabBtn.innerText = "📚 핵심 단어장";
+          vocabBtn.style.backgroundColor = "#38bdf8";
+          vocabBtn.style.color = "#0f172a";
+        }
+      }
+    }
+
+    function renderVocabCategories() {
+      const wrap = document.getElementById("vocab-cat-tabs");
+      if (!wrap) return;
+
+      wrap.innerHTML = VOCAB_CATEGORIES.map(c => {
+        const active = (c.id === currentVocabCat);
+        const st = active
+          ? "background:#4f46e5; color:#ffffff; font-weight:800; padding:6px 12px; border-radius:999px; border:none; font-size:12px; flex-shrink:0;"
+          : "background:#ffffff; color:#475569; font-weight:600; padding:6px 12px; border-radius:999px; border:1px solid #cbd5e1; font-size:12px; flex-shrink:0;";
+        return `<button type="button" onclick="selectVocabCat('${c.id}')" style="${st}">${c.name}</button>`;
+      }).join("");
+    }
+
+    function selectVocabCat(catId) {
+      stopAllAudio();
+      currentVocabCat = catId;
+      renderVocabCategories();
+      renderVocabList();
+    }
+
+    function getFilteredVocabList() {
+      return VOCAB_LIST.filter(item => {
+        if (currentVocabCat !== "ALL" && item.cat !== currentVocabCat) return false;
+        if (onlyStarredVocab && !vocabStarMap[item.id]) return false;
+        return true;
+      });
+    }
+
+    function toggleVocabStar(vId) {
+      vocabStarMap[vId] = !vocabStarMap[vId];
+      saveVocabStarState();
+      renderVocabList();
+    }
+
+    function toggleVocabHideKo() {
+      hideVocabKo = !hideVocabKo;
+      const btn = document.getElementById("vocab-hide-ko-btn");
+      if (btn) {
+        btn.innerText = hideVocabKo ? "👀 한글 뜻 보이기" : "🙈 한글 뜻 가리기";
+        btn.style.backgroundColor = hideVocabKo ? "#4f46e5" : "#1e293b";
+      }
+      renderVocabList();
+    }
+
+    function toggleVocabHideEn() {
+      hideVocabEn = !hideVocabEn;
+      const btn = document.getElementById("vocab-hide-en-btn");
+      if (btn) {
+        btn.innerText = hideVocabEn ? "👀 영어 표현 보이기" : "🙈 영어 표현 가리기";
+        btn.style.backgroundColor = hideVocabEn ? "#4f46e5" : "#1e293b";
+      }
+      renderVocabList();
+    }
+
+    function toggleVocabStarFilter() {
+      onlyStarredVocab = !onlyStarredVocab;
+      const btn = document.getElementById("vocab-star-filter-btn");
+      if (btn) {
+        btn.innerText = onlyStarredVocab ? "⭐ 별표 단어만 보는 중" : "⭐ 별표 단어만 보기 (전체)";
+        btn.style.backgroundColor = onlyStarredVocab ? "#f59e0b" : "#1e293b";
+        btn.style.color = onlyStarredVocab ? "#0f172a" : "#fcd34d";
+      }
+      renderVocabList();
+    }
+
+    function renderVocabList() {
+      const container = document.getElementById("vocab-list-container");
+      if (!container) return;
+
+      const list = getFilteredVocabList();
+      if (list.length === 0) {
+        container.innerHTML = `<div style="background:#ffffff; border-radius:14px; padding:24px; text-align:center; color:#64748b; font-size:14px;">⭐ 별표 체크한 단어가 없습니다. 단어 옆의 ☆ 버튼을 눌러 추가해 보세요!</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((item, idx) => {
+        const isStar = !!vocabStarMap[item.id];
+        const starIcon = isStar ? "⭐" : "☆";
+        const enHiddenStyle = hideVocabEn ? "background:#eef2ff; color:transparent; border-bottom:2px solid #6366f1; border-radius:4px; padding:0 4px; cursor:pointer;" : "";
+        const koHiddenStyle = hideVocabKo ? "background:#f1f5f9; color:transparent; border-bottom:2px solid #94a3b8; border-radius:4px; padding:0 4px; cursor:pointer;" : "";
+
+        return `
+          <div id="vocab-card-${item.id}" class="vocab-card ${isStar ? 'starred' : ''}">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+              <div style="display:flex; align-items:center; gap:6px;">
+                <button type="button" onclick="toggleVocabStar('${item.id}')" style="font-size:16px; background:none; border:none; padding:0 4px;">${starIcon}</button>
+                <span style="font-size:11px; font-weight:800; color:#4f46e5; background:#eef2ff; padding:2px 7px; border-radius:4px;">#${idx + 1}</span>
+              </div>
+              <button type="button" onclick="speakSingleVocab('${item.id}')" style="font-size:12px; background:#eef2ff; color:#4338ca; font-weight:700; padding:4px 10px; border-radius:8px; border:none;">
+                🔊 발음 (${sentenceRepeatCount}회)
+              </button>
+            </div>
+            <p onclick="this.style.color='#0f172a'" style="font-size:16px; font-weight:800; color:#0f172a; margin:4px 0; ${enHiddenStyle}">${item.en}</p>
+            <p onclick="this.style.color='#047857'" style="font-size:13px; font-weight:700; color:#047857; margin:4px 0; ${koHiddenStyle}">${item.ko}</p>
+            <p style="font-size:12px; color:#64748b; margin:6px 0 0 0; background:#f8fafc; padding:6px 8px; border-radius:6px;">💬 예문: "${item.ex}"</p>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function speakSingleVocab(vId) {
+      stopAllAudio();
+      const item = VOCAB_LIST.find(v => v.id === vId);
+      if (!item) return;
+
+      const mySession = ++playSessionId;
+      const card = document.getElementById(`vocab-card-${vId}`);
+      if (card) card.classList.add("playing");
+
+      const cleanEn = item.en.replace("~", "");
+      speakSentenceWithRepeat(
+        cleanEn,
+        sentenceRepeatCount,
+        (rep, total) => {
+          updateAudioUI(`🔊 단어 발음 중: ${cleanEn} (${rep}/${total}회)`, "playing");
+        },
+        () => {
+          if (mySession !== playSessionId) return;
+          // 단어 발음 후 예문도 1회 읽어주기
+          updateAudioUI(`🔊 예문 발음 중...`, "playing");
+          speakSingleText(item.ex, () => {
+            if (mySession === playSessionId) {
+              if (card) card.classList.remove("playing");
+              stopCarPlayStream();
+              updateAudioUI("차량/블루투스 오디오 대기 중", "idle");
+            }
+          }, false);
+        },
+        mySession
+      );
+    }
+
+    function togglePlayAllVocab() {
+      if (isPlayingAllVocab) {
+        stopAllAudio();
+        return;
+      }
+
+      const list = getFilteredVocabList();
+      if (list.length === 0) return;
+
+      stopAllAudio();
+      isPlayingAllVocab = true;
+      const mySession = ++playSessionId;
+      const btn = document.getElementById("vocab-play-all-btn");
+      if (btn) {
+        btn.innerText = "⏹️ 단어 연속듣기 정지";
+        btn.style.backgroundColor = "#f43f5e";
+        btn.style.color = "#ffffff";
+      }
+
+      startCarPlayStream();
+
+      function playVocabStep(idx) {
+        if (!isPlayingAllVocab || mySession !== playSessionId) return;
+        if (idx >= list.length) {
+          stopAllAudio();
+          return;
+        }
+
+        const item = list[idx];
+        document.querySelectorAll(".vocab-card").forEach(el => el.classList.remove("playing"));
+        const card = document.getElementById(`vocab-card-${item.id}`);
+        if (card) {
+          card.classList.add("playing");
+          try { card.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+        }
+
+        const cleanEn = item.en.replace("~", "");
+        speakSentenceWithRepeat(
+          cleanEn,
+          sentenceRepeatCount,
+          (rep, total) => {
+            updateCarPlayMetadata(`단어 #${idx + 1}: ${item.ko}`);
+            updateAudioUI(`📚 단어 연속 낭독 (#${idx + 1}/${list.length})`, "playing");
+          },
+          () => {
+            if (!isPlayingAllVocab || mySession !== playSessionId) return;
+            setTimeout(() => {
+              if (isPlayingAllVocab && mySession === playSessionId) {
+                playVocabStep(idx + 1);
+              }
+            }, 800);
+          },
+          mySession
+        );
+      }
+
+      playVocabStep(0);
+    }
+
+    // ==========================================
+    // 문항 암기 완료 체크 토글
+    // ==========================================
     function toggleQuestionCompleted() {
       const qId = QUESTIONS[currentQIndex].id;
       completedMap[qId] = !completedMap[qId];
@@ -605,7 +964,7 @@
       if (!container) return;
 
       container.innerHTML = QUESTIONS.map((q, idx) => {
-        const isActive = (idx === currentQIndex);
+        const isActive = (idx === currentQIndex && !isVocabView);
         const isDone = !!completedMap[q.id];
         const checkMark = isDone ? " ✅" : "";
 
@@ -639,6 +998,10 @@
     function selectQuestion(idx) {
       stopAllAudio();
       clearMockTimer();
+      if (isVocabView) {
+        isVocabView = false;
+        updateMainViewVisibility();
+      }
       currentQIndex = idx;
       if (isMockExamMode) {
         mockScriptVisible = false;
@@ -791,7 +1154,7 @@
     }
 
     // ==========================================
-    // 3. [신규] 🎯 실전 모의고사 모드 엔진
+    // 3. 🎯 실전 모의고사 모드 엔진
     // ==========================================
     function clearMockTimer() {
       if (mockTimerId) {
@@ -807,6 +1170,10 @@
     function toggleMockExamMode() {
       stopAllAudio();
       clearMockTimer();
+      if (isVocabView) {
+        isVocabView = false;
+        updateMainViewVisibility();
+      }
       isMockExamMode = !isMockExamMode;
       mockScriptVisible = false;
       updateMockExamView();
@@ -820,23 +1187,18 @@
 
       if (btn) {
         if (isMockExamMode) {
-          btn.innerText = "🎯 실전 모의고사 ON";
+          btn.innerText = "🎯 모의고사 ON";
           btn.style.backgroundColor = "#10b981";
           btn.style.color = "#ffffff";
         } else {
-          btn.innerText = "🎯 실전 모의고사 OFF";
+          btn.innerText = "🎯 실전 모의고사";
           btn.style.backgroundColor = "#f59e0b";
           btn.style.color = "#1e1b4b";
         }
       }
 
-      if (panel) {
-        panel.style.display = isMockExamMode ? "block" : "none";
-      }
-
-      if (studyWrap) {
-        studyWrap.style.display = (!isMockExamMode || mockScriptVisible) ? "block" : "none";
-      }
+      if (panel) panel.style.display = isMockExamMode ? "block" : "none";
+      if (studyWrap) studyWrap.style.display = (!isMockExamMode || mockScriptVisible) ? "block" : "none";
     }
 
     function pickRandomQuestionForMock() {
@@ -1069,7 +1431,6 @@
       });
     }
 
-    // 한 문장을 N회(예: 2번씩) 반복해서 읽어주는 헬퍼 함수
     function speakSentenceWithRepeat(text, totalRepeats, onStepStatus, onAllDone, mySession) {
       let currentRep = 1;
 
@@ -1081,7 +1442,6 @@
           if (mySession !== playSessionId) return;
           if (currentRep < totalRepeats) {
             currentRep++;
-            // 1회차와 2회차 사이에 짧은 호흡(350ms) 후 2회차 낭독
             setTimeout(() => {
               if (mySession === playSessionId) doNextRep();
             }, 350);
@@ -1136,7 +1496,17 @@
       clearMockTimer();
       isPlayingAll = false;
       isPausedAll = false;
+      isPlayingAllVocab = false;
       pausedSentenceIdx = 0;
+
+      const vBtn = document.getElementById("vocab-play-all-btn");
+      if (vBtn) {
+        vBtn.innerText = "▶️ 단어 30개 연속 듣기";
+        vBtn.style.backgroundColor = "#10b981";
+        vBtn.style.color = "#0f172a";
+      }
+      document.querySelectorAll(".vocab-card").forEach(el => el.classList.remove("playing"));
+
       try {
         if ("speechSynthesis" in window) {
           window.speechSynthesis.cancel();
@@ -1166,6 +1536,10 @@
     }
 
     function handlePlayPause() {
+      if (isVocabView) {
+        togglePlayAllVocab();
+        return;
+      }
       if (isPlayingAll) {
         pausePlayAll();
       } else if (isPausedAll) {
@@ -1175,7 +1549,6 @@
       }
     }
 
-    // [기능 2 & 3 통합] 문장별 N회 반복 + Q01~Q15 전 문항 자동 순환 재생
     function startPlayAllFrom(startIdx) {
       playSessionId++;
       clearShadowTimers();
@@ -1189,20 +1562,16 @@
         if (!isPlayingAll || mySession !== playSessionId) return;
         const q = QUESTIONS[currentQIndex];
 
-        // 현재 문항의 마지막 문장까지 모두 읽었을 때의 처리
         if (idx >= q.sentences.length) {
           if (playScope === "all_loop") {
-            // Q01 ~ Q15 전체 순환 모드: 자동으로 다음 번호 문항으로 이동 후 재생!
             currentQIndex = (currentQIndex + 1) % QUESTIONS.length;
             pausedSentenceIdx = 0;
             renderTabs();
             renderQuestion();
             playStep(0);
           } else if (playScope === "single_loop") {
-            // 현재 문항 무한 반복
             playStep(0);
           } else {
-            // 1회 재생 후 종료
             isPlayingAll = false;
             isPausedAll = false;
             pausedSentenceIdx = 0;
@@ -1326,6 +1695,7 @@
     function changeSentenceRepeat(val) {
       sentenceRepeatCount = parseInt(val, 10) || 1;
       renderSentences();
+      renderVocabList();
     }
 
     function changeShadowDelay(val) {
