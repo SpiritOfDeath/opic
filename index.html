@@ -3,9 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>OPIc Master Pro - CarPlay & 일시정지 에디션 (인천/단독주택 15문항)</title>
+  <title>OPIc Master Pro - 15문항 완결판 (인천/단독주택)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    /* Tailwind CDN 로드 실패 시에도 완벽히 작동하는 기본 내장 스타일 */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0 0 180px 0;
+      background-color: #f8fafc;
+      color: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
     .blank-box {
       display: inline-block;
       min-width: 55px;
@@ -17,7 +26,7 @@
       margin: 0 2px;
       cursor: pointer;
       user-select: none;
-      transition: all 0.2s;
+      transition: all 0.15s;
     }
     .blank-box.hint-mode {
       color: #6366f1;
@@ -28,95 +37,101 @@
       font-weight: 700;
       background-color: #e0e7ff;
     }
+    .sentence-card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 12px;
+      transition: all 0.2s;
+    }
     .sentence-card.playing {
-      border-color: #4f46e5;
+      border: 2px solid #4f46e5;
       background-color: #f5f3ff;
       box-shadow: 0 4px 12px rgba(79, 70, 229, 0.15);
-      transform: scale(1.01);
     }
     .sentence-card.paused-card {
-      border-color: #f59e0b;
+      border: 2px solid #f59e0b;
       background-color: #fffbeb;
       box-shadow: 0 4px 12px rgba(245, 158, 11, 0.15);
     }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    button { cursor: pointer; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 pb-44 font-sans">
 
+  <!-- CarPlay 및 블루투스 강제 출력용 내장 무음 오디오 태그 -->
+  <audio id="carplay-silent-audio" loop playsinline preload="auto" src="data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA=="></audio>
+
   <!-- 상단 헤더 -->
-  <header class="bg-indigo-900 text-white sticky top-0 z-20 shadow-md">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+  <header class="bg-indigo-900 text-white sticky top-0 z-20 shadow-md" style="background-color:#312e81; color:#fff; position:sticky; top:0; z-index:20;">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between" style="max-width:768px; margin:0 auto; padding:12px 16px; display:flex; align-items:center; justify-content:space-between;">
       <div>
-        <div class="flex items-center gap-2">
-          <span class="font-extrabold text-lg tracking-tight">OPIc Master Pro</span>
-          <span class="bg-emerald-400 text-indigo-950 text-xs font-extrabold px-2 py-0.5 rounded-full">🚗 CarPlay + 일시정지</span>
+        <div class="flex items-center gap-2" style="display:flex; align-items:center; gap:8px;">
+          <span class="font-extrabold text-lg tracking-tight" style="font-weight:800; font-size:18px;">OPIc Master Pro</span>
+          <span class="bg-emerald-400 text-indigo-950 text-xs font-extrabold px-2 py-0.5 rounded-full" style="background:#34d399; color:#1e1b4b; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px;">🚗 CarPlay + 일시정지</span>
         </div>
-        <p class="text-xs text-indigo-200 mt-0.5">인천·단독주택 맞춤형 · 15문항 완전판 (차량 스피커 강제 출력)</p>
+        <p class="text-xs text-indigo-200 mt-0.5" style="font-size:12px; color:#c7d2fe; margin:4px 0 0 0;">인천·단독주택 맞춤형 · 15문항 완전판</p>
       </div>
       <div class="text-right">
-        <span id="progress-badge" class="bg-indigo-700 text-xs px-2.5 py-1 rounded-lg font-semibold">Q01 / 15</span>
+        <span id="progress-badge" class="bg-indigo-700 text-xs px-2.5 py-1 rounded-lg font-semibold" style="background:#4338ca; font-size:12px; padding:4px 10px; border-radius:8px; font-weight:600;">Q01 / 15</span>
       </div>
     </div>
 
     <!-- 문항 탭 네비게이션 -->
-    <div id="question-tabs" class="max-w-3xl mx-auto px-4 py-2 flex gap-2 overflow-x-auto no-scrollbar border-t border-indigo-800 text-xs">
+    <div id="question-tabs" class="max-w-3xl mx-auto px-4 py-2 flex gap-2 overflow-x-auto no-scrollbar border-t border-indigo-800 text-xs" style="max-width:768px; margin:0 auto; padding:8px 16px; display:flex; gap:8px; overflow-x:auto; border-top:1px solid #3730a3;">
     </div>
   </header>
 
   <!-- 메인 컨테이너 -->
-  <main class="max-w-3xl mx-auto px-4 mt-4">
+  <main class="max-w-3xl mx-auto px-4 mt-4" style="max-width:768px; margin:16px auto 0 auto; padding:0 16px;">
 
     <!-- 현재 질문 카드 -->
-    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 mb-4">
-      <div class="flex items-center justify-between mb-2">
-        <span id="q-category" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">자기소개</span>
-        <div class="flex gap-2">
-          <button onclick="speakQuestion()" class="text-xs bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1 transition">
+    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 mb-4" style="background:#fff; border-radius:16px; padding:16px; border:1px solid #e2e8f0; margin-bottom:16px;">
+      <div class="flex items-center justify-between mb-2" style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+        <span id="q-category" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md" style="font-size:12px; font-weight:700; color:#4f46e5; background:#eef2ff; padding:4px 10px; border-radius:6px;">자기소개</span>
+        <div class="flex gap-2" style="display:flex; gap:8px;">
+          <button type="button" onclick="speakQuestion()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-lg" style="font-size:12px; background:#f1f5f9; color:#334155; font-weight:600; padding:6px 12px; border-radius:8px; border:none;">
             🔊 질문 듣기
           </button>
-          <button onclick="toggleKoQuestion()" class="text-xs bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-semibold px-3 py-1.5 rounded-lg transition">
+          <button type="button" onclick="toggleKoQuestion()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-lg" style="font-size:12px; background:#f1f5f9; color:#334155; font-weight:600; padding:6px 12px; border-radius:8px; border:none;">
             해석 토글
           </button>
         </div>
       </div>
-      <h1 id="q-en" class="text-base sm:text-lg font-bold text-slate-900 leading-snug mt-2"></h1>
-      <p id="q-ko" class="text-sm text-slate-500 mt-1.5"></p>
+      <h1 id="q-en" class="text-base sm:text-lg font-bold text-slate-900 leading-snug mt-2" style="font-size:17px; font-weight:700; color:#0f172a; margin:8px 0 4px 0;"></h1>
+      <p id="q-ko" class="text-sm text-slate-500 mt-1.5" style="font-size:14px; color:#64748b; margin:6px 0 0 0;"></p>
     </section>
 
     <!-- 4단계 점진 소거 모드 선택 탭 -->
-    <section class="grid grid-cols-4 gap-2 mb-4">
-      <button onclick="setStage(1)" id="stage-btn-1" class="stage-btn py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center">
+    <section class="grid grid-cols-4 gap-2 mb-4" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:16px;">
+      <button type="button" onclick="setStage(1)" id="stage-btn-1" class="stage-btn py-2.5 px-2 rounded-xl text-xs font-bold border flex flex-col items-center">
         <span>1단계: 원문</span>
-        <span class="text-[10px] font-normal opacity-75 mt-0.5">전체 스크립트</span>
+        <span class="text-[10px] font-normal opacity-75 mt-0.5" style="font-size:10px; font-weight:400;">전체 스크립트</span>
       </button>
-      <button onclick="setStage(2)" id="stage-btn-2" class="stage-btn py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center">
+      <button type="button" onclick="setStage(2)" id="stage-btn-2" class="stage-btn py-2.5 px-2 rounded-xl text-xs font-bold border flex flex-col items-center">
         <span>2단계: 청킹</span>
-        <span class="text-[10px] font-normal opacity-75 mt-0.5">핵심 빈칸</span>
+        <span class="text-[10px] font-normal opacity-75 mt-0.5" style="font-size:10px; font-weight:400;">핵심 빈칸</span>
       </button>
-      <button onclick="setStage(3)" id="stage-btn-3" class="stage-btn py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center">
+      <button type="button" onclick="setStage(3)" id="stage-btn-3" class="stage-btn py-2.5 px-2 rounded-xl text-xs font-bold border flex flex-col items-center">
         <span>3단계: 초성</span>
-        <span class="text-[10px] font-normal opacity-75 mt-0.5">첫 글자 힌트</span>
+        <span class="text-[10px] font-normal opacity-75 mt-0.5" style="font-size:10px; font-weight:400;">첫 글자 힌트</span>
       </button>
-      <button onclick="setStage(4)" id="stage-btn-4" class="stage-btn py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center">
+      <button type="button" onclick="setStage(4)" id="stage-btn-4" class="stage-btn py-2.5 px-2 rounded-xl text-xs font-bold border flex flex-col items-center">
         <span>4단계: 블라인드</span>
-        <span class="text-[10px] font-normal opacity-75 mt-0.5">한글 보고 영작</span>
+        <span class="text-[10px] font-normal opacity-75 mt-0.5" style="font-size:10px; font-weight:400;">한글 보고 영작</span>
       </button>
     </section>
 
     <!-- 편의 컨트롤 바 -->
-    <div class="flex items-center justify-between mb-3 px-1">
-      <span class="text-xs text-slate-500">💡 빈칸을 터치하면 정답이 표시됩니다.</span>
-      <div class="flex gap-2">
-        <button onclick="revealAllBlanks(true)" class="text-xs text-indigo-600 font-semibold hover:underline">전체 정답 보기</button>
+    <div class="flex items-center justify-between mb-3 px-1" style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+      <span class="text-xs text-slate-500" style="font-size:12px; color:#64748b;">💡 빈칸을 터치하면 정답이 표시됩니다.</span>
+      <div class="flex gap-2" style="display:flex; gap:8px;">
+        <button type="button" onclick="revealAllBlanks(true)" class="text-xs text-indigo-600 font-semibold hover:underline" style="font-size:12px; color:#4f46e5; font-weight:600; background:none; border:none;">전체 정답 보기</button>
         <span class="text-slate-300">|</span>
-        <button onclick="revealAllBlanks(false)" class="text-xs text-slate-500 font-semibold hover:underline">다시 가리기</button>
+        <button type="button" onclick="revealAllBlanks(false)" class="text-xs text-slate-500 font-semibold hover:underline" style="font-size:12px; color:#64748b; font-weight:600; background:none; border:none;">다시 가리기</button>
       </div>
     </div>
 
@@ -127,37 +142,37 @@
   </main>
 
   <!-- 하단 고정 오디오 컨트롤 바 -->
-  <footer class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-slate-200 shadow-lg z-30">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex flex-col gap-2">
+  <footer class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-slate-200 shadow-lg z-30" style="position:fixed; bottom:0; left:0; right:0; background:#ffffff; border-top:1px solid #e2e8f0; padding:12px 16px; z-index:30;">
+    <div class="max-w-3xl mx-auto flex flex-col gap-2" style="max-width:768px; margin:0 auto; display:flex; flex-direction:column; gap:8px;">
       <!-- 재생 상태 표시줄 -->
-      <div class="flex items-center justify-between text-xs">
-        <div class="flex items-center gap-2">
-          <span id="audio-status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
-          <span id="audio-status-text" class="font-semibold text-slate-600">차량/블루투스 오디오 대기 중</span>
+      <div class="flex items-center justify-between text-xs" style="display:flex; align-items:center; justify-content:space-between; font-size:12px;">
+        <div class="flex items-center gap-2" style="display:flex; align-items:center; gap:8px;">
+          <span id="audio-status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-300" style="width:10px; height:10px; border-radius:999px; background:#cbd5e1; display:inline-block;"></span>
+          <span id="audio-status-text" class="font-semibold text-slate-600" style="font-weight:600; color:#475569;">차량/블루투스 오디오 대기 중</span>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2" style="display:flex; align-items:center; gap:8px;">
           <label for="speed-select" class="text-slate-500 font-medium">배속:</label>
           <select id="speed-select" onchange="changeSpeed(this.value)" class="bg-slate-100 border border-slate-200 rounded-md px-2 py-0.5 font-bold text-slate-700">
             <option value="0.85">0.85x (느리게)</option>
             <option value="1.0" selected>1.0x (기본)</option>
             <option value="1.15">1.15x (빠르게)</option>
           </select>
-          <label class="flex items-center gap-1 ml-1 text-slate-600 cursor-pointer">
-            <input type="checkbox" id="loop-checkbox" class="rounded text-indigo-600" />
+          <label class="flex items-center gap-1 ml-1 text-slate-600 cursor-pointer" style="display:flex; align-items:center; gap:4px;">
+            <input type="checkbox" id="loop-checkbox" />
             <span>반복</span>
           </label>
         </div>
       </div>
 
       <!-- 메인 컨트롤 버튼 (질문듣기 / 재생·일시정지 / 완전정지) -->
-      <div class="grid grid-cols-4 gap-2">
-        <button onclick="speakQuestion()" class="col-span-1 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-800 font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
+      <div class="grid grid-cols-4 gap-2" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
+        <button type="button" onclick="speakQuestion()" class="col-span-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-xs sm:text-sm" style="background:#f1f5f9; color:#1e293b; font-weight:700; padding:10px; border-radius:12px; border:none;">
           🎧 질문만
         </button>
-        <button id="play-pause-btn" onclick="handlePlayPause()" class="col-span-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+        <button type="button" id="play-pause-btn" onclick="handlePlayPause()" class="col-span-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5" style="grid-column:span 2; background:#4f46e5; color:#ffffff; font-weight:700; padding:10px; border-radius:12px; border:none;">
           ▶️ 전체 연속 낭독
         </button>
-        <button id="stop-btn" onclick="stopAllAudio()" class="col-span-1 bg-slate-200 hover:bg-slate-300 active:bg-slate-400 text-slate-700 font-bold py-2.5 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1">
+        <button type="button" id="stop-btn" onclick="stopAllAudio()" class="col-span-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1" style="background:#e2e8f0; color:#334155; font-weight:700; padding:10px; border-radius:12px; border:none;">
           ⏹️ 정지
         </button>
       </div>
@@ -386,7 +401,7 @@
     ];
 
     // ==========================================
-    // 2. UI 상태 관리 (일시정지 & 이어듣기 상태 포함)
+    // 2. UI 상태 관리 (정규식/역슬래시 0% 사용으로 문법 오류 원천 차단)
     // ==========================================
     let currentQIndex = 0;
     let currentStage = 2;
@@ -400,34 +415,49 @@
     let playSessionId = 0;
     window.activeUtterance = null;
 
-    function escapeAttr(str) {
-      return String(str).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+    function isPunctuation(ch) {
+      return ch === "." || ch === "," || ch === "!" || ch === "?";
+    }
+
+    function stripEndPunct(word) {
+      if (!word) return "";
+      const last = word.charAt(word.length - 1);
+      if (isPunctuation(last)) {
+        return word.slice(0, -1);
+      }
+      return word;
     }
 
     function initApp() {
-      initCarPlayBridge();
+      // 화면 렌더링을 최우선으로 실행 (오디오 초기화 에러와 완벽 분리)
       renderTabs();
       renderQuestion();
       updateStageButtons();
+      setupMediaSessionHandlers();
     }
 
     function renderTabs() {
       const container = document.getElementById("question-tabs");
-      container.innerHTML = QUESTIONS.map((q, idx) => `
-        <button id="q-tab-${idx}" onclick="selectQuestion(${idx})"
-          class="shrink-0 px-3 py-1.5 rounded-lg font-bold transition ${
-            idx === currentQIndex
-              ? "bg-white text-indigo-900 shadow-sm"
-              : "bg-indigo-800/60 text-indigo-200 hover:bg-indigo-800"
-          }">
-          ${q.id} · ${q.title}
-        </button>
-      `).join("");
-      document.getElementById("progress-badge").innerText = `${QUESTIONS[currentQIndex].id} (${currentQIndex + 1} / ${QUESTIONS.length})`;
+      if (!container) return;
+
+      container.innerHTML = QUESTIONS.map((q, idx) => {
+        const isActive = (idx === currentQIndex);
+        const bgStyle = isActive
+          ? "background:#ffffff; color:#312e81; font-weight:700; padding:6px 12px; border-radius:8px; border:none; flex-shrink:0;"
+          : "background:rgba(55,48,163,0.6); color:#c7d2fe; font-weight:600; padding:6px 12px; border-radius:8px; border:none; flex-shrink:0;";
+        return `<button type="button" id="q-tab-${idx}" onclick="selectQuestion(${idx})" style="${bgStyle}">${q.id} · ${q.title}</button>`;
+      }).join("");
+
+      const badge = document.getElementById("progress-badge");
+      if (badge) {
+        badge.innerText = `${QUESTIONS[currentQIndex].id} (${currentQIndex + 1} / ${QUESTIONS.length})`;
+      }
 
       const activeTab = document.getElementById(`q-tab-${currentQIndex}`);
-      if (activeTab) {
-        activeTab.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      if (activeTab && activeTab.scrollIntoView) {
+        try {
+          activeTab.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        } catch (e) {}
       }
     }
 
@@ -447,27 +477,41 @@
     function updateStageButtons() {
       for (let i = 1; i <= 4; i++) {
         const btn = document.getElementById(`stage-btn-${i}`);
+        if (!btn) continue;
         if (i === currentStage) {
-          btn.className = "stage-btn py-2.5 px-2 rounded-xl text-xs font-bold border border-indigo-600 bg-indigo-600 text-white shadow-sm transition flex flex-col items-center";
+          btn.style.backgroundColor = "#4f46e5";
+          btn.style.color = "#ffffff";
+          btn.style.borderColor = "#4f46e5";
+          btn.style.padding = "10px 8px";
+          btn.style.borderRadius = "12px";
         } else {
-          btn.className = "stage-btn py-2.5 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition flex flex-col items-center";
+          btn.style.backgroundColor = "#ffffff";
+          btn.style.color = "#334155";
+          btn.style.borderColor = "#e2e8f0";
+          btn.style.padding = "10px 8px";
+          btn.style.borderRadius = "12px";
         }
       }
     }
 
     function toggleKoQuestion() {
       showKoQuestion = !showKoQuestion;
-      document.getElementById("q-ko").style.display = showKoQuestion ? "block" : "none";
+      const koEl = document.getElementById("q-ko");
+      if (koEl) {
+        koEl.style.display = showKoQuestion ? "block" : "none";
+      }
     }
 
     function toInitialHint(sentence) {
       return sentence.split(" ").map(word => {
         if (word.length <= 2) return word;
-        const first = word[0];
-        const lastChar = word[word.length - 1];
-        const punct = /[.,!?]/.test(lastChar) ? lastChar : "";
+        const first = word.charAt(0);
+        const lastChar = word.charAt(word.length - 1);
+        const punct = isPunctuation(lastChar) ? lastChar : "";
         const mask = first + "___" + punct;
-        return `<span class="blank-box hint-mode" data-answer="${escapeAttr(word)}" data-mask="${escapeAttr(mask)}" onclick="toggleBlank(this)">${mask}</span>`;
+        const encodedAns = encodeURIComponent(word);
+        const encodedMask = encodeURIComponent(mask);
+        return `<span class="blank-box hint-mode" data-ans="${encodedAns}" data-msk="${encodedMask}" onclick="toggleBlank(this)">${mask}</span>`;
       }).join(" ");
     }
 
@@ -475,11 +519,13 @@
       const enWords = en.split(" ");
       const chunkWords = chunk.split(" ");
       return chunkWords.map((cw, i) => {
-        if (cw.includes("_____")) {
-          const lastChar = cw[cw.length - 1];
-          const punct = /[.,!?]/.test(lastChar) ? lastChar : "";
-          const rawAnswer = (enWords[i] || "").replace(/[.,!?]$/, "");
-          return `<span class="blank-box" data-answer="${escapeAttr(rawAnswer)}" data-mask="_____" onclick="toggleBlank(this)">_____</span>${punct}`;
+        if (cw.indexOf("") !== -1) {
+          const lastChar = cw.charAt(cw.length - 1);
+          const punct = isPunctuation(lastChar) ? lastChar : "";
+          const rawAnswer = stripEndPunct(enWords[i] || "");
+          const encodedAns = encodeURIComponent(rawAnswer);
+          const encodedMask = encodeURIComponent("");
+          return `<span class="blank-box" data-ans="${encodedAns}" data-msk="${encodedMask}" onclick="toggleBlank(this)">_____</span>${punct}`;
         }
         return cw;
       }).join(" ");
@@ -487,21 +533,22 @@
 
     function toggleBlank(el) {
       el.classList.toggle("revealed");
-      const mask = el.getAttribute("data-mask") || "_____";
-      el.innerText = el.classList.contains("revealed") ? el.getAttribute("data-answer") : mask;
+      const ans = decodeURIComponent(el.getAttribute("data-ans") || "");
+      const msk = decodeURIComponent(el.getAttribute("data-msk") || "_____");
+      el.innerText = el.classList.contains("revealed") ? ans : msk;
     }
 
     function revealAllBlanks(reveal) {
       document.querySelectorAll(".blank-box").forEach(el => {
-        const answer = el.getAttribute("data-answer");
-        const mask = el.getAttribute("data-mask") || "_____";
-        if (answer) {
+        const ans = decodeURIComponent(el.getAttribute("data-ans") || "");
+        const msk = decodeURIComponent(el.getAttribute("data-msk") || "_____");
+        if (ans) {
           if (reveal) {
             el.classList.add("revealed");
-            el.innerText = answer;
+            el.innerText = ans;
           } else {
             el.classList.remove("revealed");
-            el.innerText = mask;
+            el.innerText = msk;
           }
         }
       });
@@ -509,9 +556,14 @@
 
     function renderQuestion() {
       const q = QUESTIONS[currentQIndex];
-      document.getElementById("q-category").innerText = q.category;
-      document.getElementById("q-en").innerText = q.qEn;
-      document.getElementById("q-ko").innerText = q.qKo;
+      const catEl = document.getElementById("q-category");
+      const enEl = document.getElementById("q-en");
+      const koEl = document.getElementById("q-ko");
+
+      if (catEl) catEl.innerText = q.category;
+      if (enEl) enEl.innerText = q.qEn;
+      if (koEl) koEl.innerText = q.qKo;
+
       renderSentences();
       updateCarPlayMetadata();
     }
@@ -519,6 +571,7 @@
     function renderSentences() {
       const q = QUESTIONS[currentQIndex];
       const container = document.getElementById("sentence-list");
+      if (!container) return;
 
       container.innerHTML = q.sentences.map((s, idx) => {
         let displayHtml = "";
@@ -527,197 +580,161 @@
         else if (currentStage === 3) displayHtml = toInitialHint(s.en);
         else if (currentStage === 4) {
           const maskText = "👆 터치하여 영어 문장 확인";
-          displayHtml = `<span class="blank-box hint-mode w-full text-center py-1" data-answer="${escapeAttr(s.en)}" data-mask="${maskText}" onclick="toggleBlank(this)">${maskText}</span>`;
+          const encodedAns = encodeURIComponent(s.en);
+          const encodedMask = encodeURIComponent(maskText);
+          displayHtml = `<span class="blank-box hint-mode" style="width:100%; text-align:center; padding:4px 0;" data-ans="${encodedAns}" data-msk="${encodedMask}" onclick="toggleBlank(this)">${maskText}</span>`;
         }
 
         const isPlayingThis = (currentPlayingSentenceIdx === idx && !isPausedAll);
         const isPausedThis = (currentPlayingSentenceIdx === idx && isPausedAll);
 
         return `
-          <div id="sentence-card-${idx}" class="sentence-card bg-white rounded-2xl p-4 border border-slate-200 shadow-sm transition-all duration-200 ${isPlayingThis ? 'playing' : ''} ${isPausedThis ? 'paused-card' : ''}">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-extrabold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">#${idx + 1}</span>
-              <button onclick="speakSingleSentence(${idx})" class="text-xs bg-indigo-50 hover:bg-indigo-100 active:bg-indigo-200 text-indigo-700 font-bold px-3 py-1 rounded-lg transition">
+          <div id="sentence-card-${idx}" class="sentence-card ${isPlayingThis ? 'playing' : ''} ${isPausedThis ? 'paused-card' : ''}">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+              <span style="font-size:12px; font-weight:800; color:#4f46e5; background:#eef2ff; padding:2px 8px; border-radius:4px;">#${idx + 1}</span>
+              <button type="button" onclick="speakSingleSentence(${idx})" style="font-size:12px; background:#eef2ff; color:#4338ca; font-weight:700; padding:4px 12px; border-radius:8px; border:none;">
                 🔊 문장 듣기
               </button>
             </div>
-            <p class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">${displayHtml}</p>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1.5">${s.ko}</p>
+            <p style="font-size:16px; font-weight:600; color:#0f172a; line-height:1.6; margin:0;">${displayHtml}</p>
+            <p style="font-size:13px; color:#64748b; margin:6px 0 0 0;">${s.ko}</p>
           </div>
         `;
       }).join("");
     }
 
     // ==========================================
-    // 3. [핵심] Apple CarPlay & 차량 블루투스 강제 출력 브릿지 엔진
+    // 3. Apple CarPlay & 블루투스 강제 출력 브릿지 (안전 보호막 적용)
     // ==========================================
-    let carPlaySilenceAudio = null;
-    let webAudioCtx = null;
-
-    function createSilentWavDataUri() {
-      const sampleRate = 8000;
-      const numSamples = sampleRate * 1;
-      const buffer = new ArrayBuffer(44 + numSamples * 2);
-      const view = new DataView(buffer);
-
-      function writeStr(offset, str) {
-        for (let i = 0; i < str.length; i++) {
-          view.setUint8(offset + i, str.charCodeAt(i));
+    function setupMediaSessionHandlers() {
+      try {
+        if ("mediaSession" in navigator) {
+          navigator.mediaSession.setActionHandler("play", () => {
+            if (!isPlayingAll) handlePlayPause();
+          });
+          navigator.mediaSession.setActionHandler("pause", () => {
+            if (isPlayingAll) pausePlayAll();
+          });
+          navigator.mediaSession.setActionHandler("previoustrack", () => {
+            const prevIdx = (currentQIndex - 1 + QUESTIONS.length) % QUESTIONS.length;
+            selectQuestion(prevIdx);
+            startPlayAllFrom(0);
+          });
+          navigator.mediaSession.setActionHandler("nexttrack", () => {
+            const nextIdx = (currentQIndex + 1) % QUESTIONS.length;
+            selectQuestion(nextIdx);
+            startPlayAllFrom(0);
+          });
         }
-      }
-
-      writeStr(0, "RIFF");
-      view.setUint32(4, 36 + numSamples * 2, true);
-      writeStr(8, "WAVE");
-      writeStr(12, "fmt ");
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, 1, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * 2, true);
-      view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true);
-      writeStr(36, "data");
-      view.setUint32(40, numSamples * 2, true);
-
-      const bytes = new Uint8Array(buffer);
-      let binary = "";
-      for (let i = 0; i < bytes.byteLength; i++) {
-        binary += String.fromCharCode(bytes[i]);
-      }
-      return "data:audio/wav;base64," + btoa(binary);
-    }
-
-    function initCarPlayBridge() {
-      if ("audioSession" in navigator) {
-        try {
-          navigator.audioSession.type = "playback";
-        } catch (e) {}
-      }
-
-      carPlaySilenceAudio = new Audio(createSilentWavDataUri());
-      carPlaySilenceAudio.loop = true;
-      carPlaySilenceAudio.volume = 0.01;
-      carPlaySilenceAudio.setAttribute("playsinline", "true");
-
-      // 차량 핸들 버튼 및 CarPlay 화면 컨트롤 연동 (일시정지/이어듣기 완벽 대응)
-      if ("mediaSession" in navigator) {
-        updateCarPlayMetadata();
-        navigator.mediaSession.setActionHandler("play", () => {
-          if (!isPlayingAll) handlePlayPause();
-        });
-        navigator.mediaSession.setActionHandler("pause", () => {
-          if (isPlayingAll) pausePlayAll();
-        });
-        navigator.mediaSession.setActionHandler("stop", () => {
-          stopAllAudio();
-        });
-        navigator.mediaSession.setActionHandler("previoustrack", () => {
-          const prevIdx = (currentQIndex - 1 + QUESTIONS.length) % QUESTIONS.length;
-          selectQuestion(prevIdx);
-          startPlayAllFrom(0);
-        });
-        navigator.mediaSession.setActionHandler("nexttrack", () => {
-          const nextIdx = (currentQIndex + 1) % QUESTIONS.length;
-          selectQuestion(nextIdx);
-          startPlayAllFrom(0);
-        });
-      }
+      } catch (e) {}
     }
 
     function updateCarPlayMetadata(subTitle) {
-      if (!("mediaSession" in navigator)) return;
-      const q = QUESTIONS[currentQIndex];
       try {
-        navigator.mediaSession.metadata = new MediaMetadata({
-          title: `${q.id}. ${q.title}`,
-          artist: subTitle || q.category,
-          album: "OPIc Master Pro (CarPlay)"
-        });
+        if ("mediaSession" in navigator && typeof MediaMetadata !== "undefined") {
+          const q = QUESTIONS[currentQIndex];
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: `${q.id}. ${q.title}`,
+            artist: subTitle || q.category,
+            album: "OPIc Master Pro"
+          });
+        }
       } catch (e) {}
     }
 
     function startCarPlayStream() {
-      if ("audioSession" in navigator) {
-        try {
+      try {
+        if ("audioSession" in navigator) {
           navigator.audioSession.type = "playback";
-        } catch (e) {}
-      }
+        }
+      } catch (e) {}
 
-      if (!webAudioCtx && (window.AudioContext || window.webkitAudioContext)) {
-        try {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          webAudioCtx = new Ctx();
-        } catch (e) {}
-      }
-      if (webAudioCtx && webAudioCtx.state === "suspended") {
-        webAudioCtx.resume().catch(() => {});
-      }
+      try {
+        const silentEl = document.getElementById("carplay-silent-audio");
+        if (silentEl) {
+          silentEl.volume = 0.01;
+          const playPromise = silentEl.play();
+          if (playPromise && playPromise.catch) {
+            playPromise.catch(() => {});
+          }
+        }
+      } catch (e) {}
 
-      if (carPlaySilenceAudio) {
-        carPlaySilenceAudio.play().catch(() => {});
-      }
-
-      if ("mediaSession" in navigator) {
-        navigator.mediaSession.playbackState = "playing";
-      }
+      try {
+        if ("mediaSession" in navigator) {
+          navigator.mediaSession.playbackState = "playing";
+        }
+      } catch (e) {}
     }
 
     function stopCarPlayStream() {
-      if (carPlaySilenceAudio) {
-        carPlaySilenceAudio.pause();
-      }
-      if ("mediaSession" in navigator) {
-        navigator.mediaSession.playbackState = "paused";
-      }
+      try {
+        const silentEl = document.getElementById("carplay-silent-audio");
+        if (silentEl) {
+          silentEl.pause();
+        }
+      } catch (e) {}
+
+      try {
+        if ("mediaSession" in navigator) {
+          navigator.mediaSession.playbackState = "paused";
+        }
+      } catch (e) {}
     }
 
     // ==========================================
-    // 4. [iOS Safari & Android Chrome] 일시정지/이어듣기 지원 오디오 엔진
+    // 4. [iOS Safari & Android Chrome] 일시정지/이어듣기 오디오 엔진
     // ==========================================
     function getBestEnglishVoice() {
-      if (!("speechSynthesis" in window)) return null;
-      const voices = window.speechSynthesis.getVoices();
-      if (!voices || voices.length === 0) return null;
+      try {
+        if (!("speechSynthesis" in window)) return null;
+        const voices = window.speechSynthesis.getVoices();
+        if (!voices || voices.length === 0) return null;
 
-      return (
-        voices.find(v => (v.lang === "en-US" || v.lang === "en_US") && (v.name.includes("Samantha") || v.name.includes("Enhanced") || v.name.includes("Premium"))) ||
-        voices.find(v => (v.lang === "en-US" || v.lang === "en_US") && (v.name.includes("Google") || v.name.includes("Natural"))) ||
-        voices.find(v => v.lang === "en-US" || v.lang === "en_US") ||
-        voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en")) ||
-        null
-      );
+        return (
+          voices.find(v => (v.lang === "en-US" || v.lang === "en_US") && (v.name.includes("Samantha") || v.name.includes("Enhanced") || v.name.includes("Premium"))) ||
+          voices.find(v => (v.lang === "en-US" || v.lang === "en_US") && (v.name.includes("Google") || v.name.includes("Natural"))) ||
+          voices.find(v => v.lang === "en-US" || v.lang === "en_US") ||
+          voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en")) ||
+          null
+        );
+      } catch (e) {
+        return null;
+      }
     }
 
     function updateAudioUI(statusText, state) {
-      // state: 'playing' | 'paused' | 'idle'
       const dot = document.getElementById("audio-status-dot");
       const text = document.getElementById("audio-status-text");
       const btn = document.getElementById("play-pause-btn");
 
-      text.innerText = statusText;
+      if (text) text.innerText = statusText;
 
-      if (state === "playing") {
-        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping";
-      } else if (state === "paused") {
-        dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500";
-      } else {
-        dot.className = "w-2.5 h-2.5 rounded-full bg-slate-300";
+      if (dot) {
+        if (state === "playing") {
+          dot.style.backgroundColor = "#10b981";
+        } else if (state === "paused") {
+          dot.style.backgroundColor = "#f59e0b";
+        } else {
+          dot.style.backgroundColor = "#cbd5e1";
+        }
       }
 
-      if (isPlayingAll) {
-        btn.innerHTML = "⏸️ 일시정지";
-        btn.className = "col-span-2 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5";
-      } else if (isPausedAll) {
-        btn.innerHTML = `▶️ 이어듣기 (#${pausedSentenceIdx + 1}번부터)`;
-        btn.className = "col-span-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5";
-      } else {
-        btn.innerHTML = "▶️ 전체 연속 낭독";
-        btn.className = "col-span-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5";
+      if (btn) {
+        if (isPlayingAll) {
+          btn.innerHTML = "⏸️ 일시정지";
+          btn.style.backgroundColor = "#f59e0b";
+        } else if (isPausedAll) {
+          btn.innerHTML = `▶️ 이어듣기 (#${pausedSentenceIdx + 1}번부터)`;
+          btn.style.backgroundColor = "#059669";
+        } else {
+          btn.innerHTML = "▶️ 전체 연속 낭독";
+          btn.style.backgroundColor = "#4f46e5";
+        }
       }
     }
 
-    function highlightSentenceCard(idx, isPausedState = false) {
+    function highlightSentenceCard(idx, isPausedState) {
       currentPlayingSentenceIdx = idx;
       const q = QUESTIONS[currentQIndex];
       q.sentences.forEach((_, i) => {
@@ -726,26 +743,28 @@
         card.classList.remove("playing", "paused-card");
         if (i === idx) {
           card.classList.add(isPausedState ? "paused-card" : "playing");
-          card.scrollIntoView({ behavior: "smooth", block: "center" });
+          try {
+            card.scrollIntoView({ behavior: "smooth", block: "center" });
+          } catch (e) {}
         }
       });
     }
 
-    // [완전 정지] 처음 상태로 리셋
     function stopAllAudio() {
       playSessionId++;
       isPlayingAll = false;
       isPausedAll = false;
       pausedSentenceIdx = 0;
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (e) {}
       stopCarPlayStream();
-      highlightSentenceCard(-1);
+      highlightSentenceCard(-1, false);
       updateAudioUI("차량/블루투스 오디오 대기 중", "idle");
     }
 
-    // [일시 정지] 현재 문장 번호를 저장하고 멈춤
     function pausePlayAll() {
       if (!isPlayingAll) return;
       playSessionId++;
@@ -753,15 +772,16 @@
       isPausedAll = true;
       pausedSentenceIdx = currentPlayingSentenceIdx >= 0 ? currentPlayingSentenceIdx : 0;
 
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (e) {}
       stopCarPlayStream();
       highlightSentenceCard(pausedSentenceIdx, true);
       updateAudioUI(`⏸️ #${pausedSentenceIdx + 1}번 문장에서 일시정지됨`, "paused");
     }
 
-    // [재생 / 일시정지 / 이어듣기 통합 핸들러]
     function handlePlayPause() {
       if (isPlayingAll) {
         pausePlayAll();
@@ -785,14 +805,15 @@
         if (!isPlayingAll || mySession !== playSessionId) return;
 
         if (idx >= q.sentences.length) {
-          if (document.getElementById("loop-checkbox").checked) {
+          const loopEl = document.getElementById("loop-checkbox");
+          if (loopEl && loopEl.checked) {
             playStep(0);
           } else {
             isPlayingAll = false;
             isPausedAll = false;
             pausedSentenceIdx = 0;
             stopCarPlayStream();
-            highlightSentenceCard(-1);
+            highlightSentenceCard(-1, false);
             updateAudioUI("전체 연속 낭독 완료!", "idle");
           }
           return;
@@ -813,7 +834,7 @@
       playStep(startIdx);
     }
 
-    function speakSingleText(text, onFinish, forceCancel = true) {
+    function speakSingleText(text, onFinish, forceCancel) {
       if (!("speechSynthesis" in window)) {
         alert("이 브라우저는 음성 합성을 지원하지 않습니다.");
         return;
@@ -821,13 +842,14 @@
 
       startCarPlayStream();
 
-      if (forceCancel) {
-        window.speechSynthesis.cancel();
-      }
-
-      if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
-      }
+      try {
+        if (forceCancel) {
+          window.speechSynthesis.cancel();
+        }
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+      } catch (e) {}
 
       const utterance = new SpeechSynthesisUtterance(text);
       window.activeUtterance = utterance;
@@ -874,7 +896,7 @@
       speakSingleText(q.sentences[idx].en, () => {
         if (mySession === playSessionId) {
           stopCarPlayStream();
-          highlightSentenceCard(-1);
+          highlightSentenceCard(-1, false);
           updateAudioUI("차량/블루투스 오디오 대기 중", "idle");
         }
       }, true);
@@ -890,7 +912,12 @@
       };
     }
 
-    window.addEventListener("DOMContentLoaded", initApp);
+    // DOM 로드 여부에 상관없이 무조건 즉시 초기화 보장
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
   </script>
 </body>
 </html>
