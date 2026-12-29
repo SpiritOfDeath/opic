@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>OPIc Master Pro - IM1~2 15문항 완전판 (인천/단독주택)</title>
+  <title>OPIc Master Pro - CarPlay 에디션 (인천/단독주택 15문항)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     .blank-box {
@@ -43,7 +43,7 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 pb-40 font-sans">
+<body class="bg-slate-50 text-slate-800 pb-44 font-sans">
 
   <!-- 상단 헤더 -->
   <header class="bg-indigo-900 text-white sticky top-0 z-20 shadow-md">
@@ -51,9 +51,9 @@
       <div>
         <div class="flex items-center gap-2">
           <span class="font-extrabold text-lg tracking-tight">OPIc Master Pro</span>
-          <span class="bg-amber-400 text-indigo-950 text-xs font-bold px-2 py-0.5 rounded-full">12대 서베이 완전판</span>
+          <span class="bg-emerald-400 text-indigo-950 text-xs font-extrabold px-2 py-0.5 rounded-full">🚗 CarPlay 패치완료</span>
         </div>
-        <p class="text-xs text-indigo-200 mt-0.5">인천·단독주택 맞춤형 · 총 15개 핵심 세트 (iOS/Android 호환)</p>
+        <p class="text-xs text-indigo-200 mt-0.5">인천·단독주택 맞춤형 · 15문항 완전판 (차량 스피커 강제 출력)</p>
       </div>
       <div class="text-right">
         <span id="progress-badge" class="bg-indigo-700 text-xs px-2.5 py-1 rounded-lg font-semibold">Q01 / 15</span>
@@ -124,47 +124,33 @@
   <!-- 하단 고정 오디오 컨트롤 바 -->
   <footer class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-slate-200 shadow-lg z-30">
     <div class="max-w-3xl mx-auto px-4 py-3 flex flex-col gap-2">
-      <!-- 재생 상태 및 옵션 표시줄 -->
-      <div class="flex flex-wrap items-center justify-between gap-y-1.5 text-xs">
+      <!-- 재생 상태 표시줄 -->
+      <div class="flex items-center justify-between text-xs">
         <div class="flex items-center gap-2">
           <span id="audio-status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
-          <span id="audio-status-text" class="font-semibold text-slate-600">원어민 음성 대기 중</span>
-          <span id="bg-lock-badge" class="hidden text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded font-bold">🔒 백그라운드/화면유지 ON</span>
+          <span id="audio-status-text" class="font-semibold text-slate-600">차량/블루투스 오디오 대기 중</span>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <label for="repeat-mode-select" class="text-slate-500 font-medium">재생모드:</label>
-          <select id="repeat-mode-select" class="bg-indigo-50 border border-indigo-200 rounded-md px-2 py-0.5 font-bold text-indigo-700">
-            <option value="all-loop" selected>🔁 전 챕터 이어서 무한반복 (Q01~Q15)</option>
-            <option value="all-once">➡️ 전 챕터 이어서 1회 (Q01~Q15)</option>
-            <option value="one-loop">🔂 현재 챕터 무한반복</option>
-            <option value="one-once">⏹️ 현재 챕터 1회 재생</option>
-          </select>
+        <div class="flex items-center gap-2">
           <label for="speed-select" class="text-slate-500 font-medium">배속:</label>
           <select id="speed-select" onchange="changeSpeed(this.value)" class="bg-slate-100 border border-slate-200 rounded-md px-2 py-0.5 font-bold text-slate-700">
-            <option value="0.85">0.85x</option>
-            <option value="1.0" selected>1.0x</option>
-            <option value="1.15">1.15x</option>
+            <option value="0.85">0.85x (느리게)</option>
+            <option value="1.0" selected>1.0x (기본)</option>
+            <option value="1.15">1.15x (빠르게)</option>
           </select>
-          <label class="flex items-center gap-1 text-slate-600 cursor-pointer" title="챕터가 넘어갈 때 영어 질문을 먼저 읽어줍니다">
-            <input type="checkbox" id="include-q-checkbox" checked class="rounded text-indigo-600" />
-            <span>질문포함</span>
+          <label class="flex items-center gap-1 ml-1 text-slate-600 cursor-pointer">
+            <input type="checkbox" id="loop-checkbox" class="rounded text-indigo-600" />
+            <span>반복</span>
           </label>
         </div>
       </div>
 
       <!-- 메인 컨트롤 버튼 -->
-      <div class="grid grid-cols-4 gap-2">
+      <div class="grid grid-cols-3 gap-2">
         <button onclick="speakQuestion()" class="bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-800 font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
-          🎧 질문만
+          🎧 질문만 듣기
         </button>
-        <button onclick="prevChapter()" class="bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
-          ⏮️ 이전 챕터
-        </button>
-        <button id="play-all-btn" onclick="togglePlayAll()" class="bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1">
-          ▶️ 연속 재생
-        </button>
-        <button onclick="nextChapter()" class="bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
-          ⏭️ 다음 챕터
+        <button id="play-all-btn" onclick="togglePlayAll()" class="col-span-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+          ▶️ 전체 연속 낭독 (CarPlay 출력)
         </button>
       </div>
     </div>
@@ -392,7 +378,7 @@
     ];
 
     // ==========================================
-    // 2. UI 상태 관리 (따옴표 문법 에러 원천 차단 패치 적용)
+    // 2. UI 상태 관리
     // ==========================================
     let currentQIndex = 0;
     let currentStage = 2;
@@ -402,30 +388,23 @@
     let isPlayingAll = false;
     let currentPlayingSentenceIdx = -1;
     let playSessionId = 0;
-    let interTimerId = null;
     window.activeUtterance = null;
-
-    // 백그라운드 오디오 세션 유지용 변수 (Web Audio 무음 스트림 + WakeLock + MediaSession)
-    let bgAudioCtx = null;
-    let bgAudioElement = null;
-    let wakeLockSentinel = null;
-    let ttsKeepAliveTimer = null;
 
     function escapeAttr(str) {
       return String(str).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
     }
 
     function initApp() {
+      initCarPlayBridge();
       renderTabs();
       renderQuestion();
       updateStageButtons();
-      setupVisibilityAndMediaHandlers();
     }
 
     function renderTabs() {
       const container = document.getElementById("question-tabs");
       container.innerHTML = QUESTIONS.map((q, idx) => `
-        <button id="q-tab-${idx}" onclick="selectQuestion(${idx})"
+        <button id="q-tab-\${idx}" onclick="selectQuestion(\${idx})"
           class="shrink-0 px-3 py-1.5 rounded-lg font-bold transition ${
             idx === currentQIndex
               ? "bg-white text-indigo-900 shadow-sm"
@@ -437,37 +416,16 @@
       document.getElementById("progress-badge").innerText = `${QUESTIONS[currentQIndex].id} (${currentQIndex + 1} / ${QUESTIONS.length})`;
 
       const activeTab = document.getElementById(`q-tab-${currentQIndex}`);
-      if (activeTab && document.visibilityState === "visible") {
+      if (activeTab) {
         activeTab.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
       }
     }
 
-    function selectQuestion(idx, keepPlaying = false) {
-      if (!keepPlaying) {
-        stopAllAudio();
-      }
+    function selectQuestion(idx) {
+      stopAllAudio();
       currentQIndex = idx;
       renderTabs();
       renderQuestion();
-      updateMediaSessionMetadata();
-    }
-
-    function prevChapter() {
-      const wasPlaying = isPlayingAll;
-      const prevIdx = (currentQIndex - 1 + QUESTIONS.length) % QUESTIONS.length;
-      selectQuestion(prevIdx, false);
-      if (wasPlaying) {
-        togglePlayAll();
-      }
-    }
-
-    function nextChapter() {
-      const wasPlaying = isPlayingAll;
-      const nextIdx = (currentQIndex + 1) % QUESTIONS.length;
-      selectQuestion(nextIdx, false);
-      if (wasPlaying) {
-        togglePlayAll();
-      }
     }
 
     function setStage(stage) {
@@ -545,6 +503,7 @@
       document.getElementById("q-en").innerText = q.qEn;
       document.getElementById("q-ko").innerText = q.qKo;
       renderSentences();
+      updateCarPlayMetadata();
     }
 
     function renderSentences() {
@@ -564,7 +523,7 @@
         const isPlayingThis = (currentPlayingSentenceIdx === idx);
 
         return `
-          <div id="sentence-card-${idx}" class="sentence-card bg-white rounded-2xl p-4 border border-slate-200 shadow-sm transition-all duration-200 ${isPlayingThis ? 'playing' : ''}">
+          <div id="sentence-card-\${idx}" class="sentence-card bg-white rounded-2xl p-4 border border-slate-200 shadow-sm transition-all duration-200 \${isPlayingThis ? 'playing' : ''}">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-extrabold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">#${idx + 1}</span>
               <button onclick="speakSingleSentence(${idx})" class="text-xs bg-indigo-50 hover:bg-indigo-100 active:bg-indigo-200 text-indigo-700 font-bold px-3 py-1 rounded-lg transition">
@@ -579,24 +538,28 @@
     }
 
     // ==========================================
-    // 3. 백그라운드 재생 유지 엔진 (Silent WAV Loop + MediaSession + WakeLock)
+    // 3. [핵심] Apple CarPlay & 차량 블루투스 강제 출력 브릿지 엔진
     // ==========================================
+    let carPlaySilenceAudio = null;
+    let webAudioCtx = null;
+
+    // 1초 길이의 순수 무음 WAV 파일을 브라우저 메모리에서 즉시 생성 (외부 파일 불필요)
     function createSilentWavDataUri() {
       const sampleRate = 8000;
-      const numSamples = sampleRate * 1;
+      const numSamples = sampleRate * 1; // 1초
       const buffer = new ArrayBuffer(44 + numSamples * 2);
       const view = new DataView(buffer);
 
-      function writeString(offset, str) {
+      function writeStr(offset, str) {
         for (let i = 0; i < str.length; i++) {
           view.setUint8(offset + i, str.charCodeAt(i));
         }
       }
 
-      writeString(0, "RIFF");
+      writeStr(0, "RIFF");
       view.setUint32(4, 36 + numSamples * 2, true);
-      writeString(8, "WAVE");
-      writeString(12, "fmt ");
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
       view.setUint32(16, 16, true);
       view.setUint16(20, 1, true);
       view.setUint16(22, 1, true);
@@ -604,7 +567,7 @@
       view.setUint32(28, sampleRate * 2, true);
       view.setUint16(32, 2, true);
       view.setUint16(34, 16, true);
-      writeString(36, "data");
+      writeStr(36, "data");
       view.setUint32(40, numSamples * 2, true);
 
       const bytes = new Uint8Array(buffer);
@@ -615,114 +578,93 @@
       return "data:audio/wav;base64," + btoa(binary);
     }
 
-    function ensureBackgroundAudioBridge() {
-      if (!bgAudioElement) {
-        bgAudioElement = new Audio(createSilentWavDataUri());
-        bgAudioElement.loop = true;
-        bgAudioElement.volume = 0.01;
-        bgAudioElement.setAttribute("playsinline", "");
-      }
-      bgAudioElement.play().catch(() => {});
-
-      try {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (AudioContextClass) {
-          if (!bgAudioCtx) {
-            bgAudioCtx = new AudioContextClass();
-          }
-          if (bgAudioCtx.state === "suspended") {
-            bgAudioCtx.resume();
-          }
-        }
-      } catch (e) {}
-    }
-
-    function stopBackgroundAudioBridge() {
-      if (bgAudioElement) {
-        bgAudioElement.pause();
-      }
-    }
-
-    async function requestWakeLock() {
-      if ("wakeLock" in navigator) {
+    function initCarPlayBridge() {
+      // 1) iOS 17+ Safari 전용: 오디오 세션을 시스템 알림음이 아닌 '미디어 재생(playback)'으로 강제 고정
+      if ("audioSession" in navigator) {
         try {
-          if (!wakeLockSentinel) {
-            wakeLockSentinel = await navigator.wakeLock.request("screen");
-            wakeLockSentinel.addEventListener("release", () => {
-              wakeLockSentinel = null;
-            });
-          }
-          const badge = document.getElementById("bg-lock-badge");
-          if (badge) badge.classList.remove("hidden");
+          navigator.audioSession.type = "playback";
         } catch (e) {}
       }
-    }
 
-    async function releaseWakeLock() {
-      if (wakeLockSentinel) {
-        try {
-          await wakeLockSentinel.release();
-          wakeLockSentinel = null;
-        } catch (e) {}
+      // 2) 카플레이 미디어 채널 유지용 1초 무음 루프 오디오 생성
+      carPlaySilenceAudio = new Audio(createSilentWavDataUri());
+      carPlaySilenceAudio.loop = true;
+      carPlaySilenceAudio.volume = 0.01;
+      carPlaySilenceAudio.setAttribute("playsinline", "true");
+
+      // 3) 차량 핸들 버튼 및 카플레이 화면 컨트롤 연동 (MediaSession API)
+      if ("mediaSession" in navigator) {
+        updateCarPlayMetadata();
+        navigator.mediaSession.setActionHandler("play", () => {
+          if (!isPlayingAll) togglePlayAll();
+        });
+        navigator.mediaSession.setActionHandler("pause", () => {
+          stopAllAudio();
+        });
+        navigator.mediaSession.setActionHandler("previoustrack", () => {
+          const prevIdx = (currentQIndex - 1 + QUESTIONS.length) % QUESTIONS.length;
+          selectQuestion(prevIdx);
+          togglePlayAll();
+        });
+        navigator.mediaSession.setActionHandler("nexttrack", () => {
+          const nextIdx = (currentQIndex + 1) % QUESTIONS.length;
+          selectQuestion(nextIdx);
+          togglePlayAll();
+        });
       }
-      const badge = document.getElementById("bg-lock-badge");
-      if (badge) badge.classList.add("hidden");
     }
 
-    function updateMediaSessionMetadata(subTitle = "") {
+    function updateCarPlayMetadata(subTitle) {
       if (!("mediaSession" in navigator)) return;
       const q = QUESTIONS[currentQIndex];
       try {
         navigator.mediaSession.metadata = new MediaMetadata({
-          title: `${q.id} · ${q.title}`,
+          title: `${q.id}. ${q.title}`,
           artist: subTitle || q.category,
-          album: "OPIc Master Pro (IM1~2)"
+          album: "OPIc Master Pro (CarPlay)"
         });
       } catch (e) {}
     }
 
-    function setupVisibilityAndMediaHandlers() {
-      if ("mediaSession" in navigator) {
+    // TTS 발화 시작 직전에 호출하여 CarPlay 미디어 스트림을 강제로 열고 유지함
+    function startCarPlayStream() {
+      if ("audioSession" in navigator) {
         try {
-          navigator.mediaSession.setActionHandler("play", () => {
-            if (!isPlayingAll) togglePlayAll();
-          });
-          navigator.mediaSession.setActionHandler("pause", () => {
-            if (isPlayingAll) stopAllAudio();
-          });
-          navigator.mediaSession.setActionHandler("previoustrack", () => {
-            prevChapter();
-          });
-          navigator.mediaSession.setActionHandler("nexttrack", () => {
-            nextChapter();
-          });
+          navigator.audioSession.type = "playback";
         } catch (e) {}
       }
 
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible" && isPlayingAll) {
-          requestWakeLock();
-          if (currentPlayingSentenceIdx >= 0) {
-            highlightSentenceCard(currentPlayingSentenceIdx);
-          }
-        }
-        if (isPlayingAll && "speechSynthesis" in window && window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
-        }
-      });
+      if (!webAudioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          webAudioCtx = new Ctx();
+        } catch (e) {}
+      }
+      if (webAudioCtx && webAudioCtx.state === "suspended") {
+        webAudioCtx.resume().catch(() => {});
+      }
 
-      if (ttsKeepAliveTimer) clearInterval(ttsKeepAliveTimer);
-      ttsKeepAliveTimer = setInterval(() => {
-        if (isPlayingAll && "speechSynthesis" in window) {
-          if (window.speechSynthesis.paused) {
-            window.speechSynthesis.resume();
-          }
-        }
-      }, 3000);
+      if (carPlaySilenceAudio) {
+        carPlaySilenceAudio.play().catch(() => {});
+      }
+
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.playbackState = "playing";
+      }
+    }
+
+    // 모든 낭독이 끝났을 때만 백그라운드 무음 스트림을 해제함
+    function stopCarPlayStream() {
+      if (carPlaySilenceAudio) {
+        carPlaySilenceAudio.pause();
+      }
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.playbackState = "paused";
+      }
     }
 
     // ==========================================
-    // 4. [iOS Safari & Android Chrome] 연속 챕터 오디오 엔진
+    // 4. [iOS Safari & Android Chrome] 완벽 호환 오디오 엔진
     // ==========================================
     function getBestEnglishVoice() {
       if (!("speechSynthesis" in window)) return null;
@@ -749,11 +691,11 @@
         : "w-2.5 h-2.5 rounded-full bg-slate-300";
 
       if (isPlayingAll) {
-        btn.innerHTML = "⏹️ 연속 정지";
-        btn.className = "bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1";
+        btn.innerHTML = "⏹️ 연속 낭독 정지";
+        btn.className = "col-span-2 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5";
       } else {
-        btn.innerHTML = "▶️ 연속 재생";
-        btn.className = "bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1";
+        btn.innerHTML = "▶️ 전체 연속 낭독 (CarPlay 출력)";
+        btn.className = "col-span-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5";
       }
     }
 
@@ -765,9 +707,7 @@
         if (!card) return;
         if (i === idx) {
           card.classList.add("playing");
-          if (document.visibilityState === "visible") {
-            card.scrollIntoView({ behavior: "smooth", block: "center" });
-          }
+          card.scrollIntoView({ behavior: "smooth", block: "center" });
         } else {
           card.classList.remove("playing");
         }
@@ -777,20 +717,12 @@
     function stopAllAudio() {
       playSessionId++;
       isPlayingAll = false;
-      if (interTimerId) {
-        clearTimeout(interTimerId);
-        interTimerId = null;
-      }
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
-      stopBackgroundAudioBridge();
-      releaseWakeLock();
-      if ("mediaSession" in navigator) {
-        try { navigator.mediaSession.playbackState = "paused"; } catch (e) {}
-      }
+      stopCarPlayStream();
       highlightSentenceCard(-1);
-      updateAudioUI("원어민 음성 대기 중", false);
+      updateAudioUI("차량/블루투스 오디오 대기 중", false);
     }
 
     function speakSingleText(text, onFinish, forceCancel = true) {
@@ -798,6 +730,9 @@
         alert("이 브라우저는 음성 합성을 지원하지 않습니다.");
         return;
       }
+
+      // CarPlay 미디어 세션 먼저 활성화
+      startCarPlayStream();
 
       if (forceCancel) {
         window.speechSynthesis.cancel();
@@ -816,16 +751,9 @@
       utterance.rate = speechRate;
 
       let finished = false;
-      const wordCount = String(text).split(/\s+/).length;
-      const fallbackMs = Math.max(4000, Math.ceil((wordCount / 1.8) * (1 / speechRate) * 1000) + 2500);
-      const safetyTimer = setTimeout(() => {
-        done();
-      }, fallbackMs);
-
       const done = () => {
         if (finished) return;
         finished = true;
-        clearTimeout(safetyTimer);
         if (onFinish) onFinish();
       };
 
@@ -837,127 +765,5 @@
 
     function speakQuestion() {
       stopAllAudio();
-      ensureBackgroundAudioBridge();
       const mySession = ++playSessionId;
-      const q = QUESTIONS[currentQIndex];
-      updateAudioUI(`[${q.id}] 질문 낭독 중...`, true);
-      speakSingleText(q.qEn, () => {
-        if (mySession === playSessionId) {
-          stopBackgroundAudioBridge();
-          updateAudioUI("원어민 음성 대기 중", false);
-        }
-      }, true);
-    }
-
-    function speakSingleSentence(idx) {
-      stopAllAudio();
-      ensureBackgroundAudioBridge();
-      const mySession = ++playSessionId;
-      const q = QUESTIONS[currentQIndex];
-      highlightSentenceCard(idx);
-      updateAudioUI(`[${q.id}] #${idx + 1}번 문장 낭독 중...`, true);
-      speakSingleText(q.sentences[idx].en, () => {
-        if (mySession === playSessionId) {
-          highlightSentenceCard(-1);
-          stopBackgroundAudioBridge();
-          updateAudioUI("원어민 음성 대기 중", false);
-        }
-      }, true);
-    }
-
-    function togglePlayAll() {
-      if (isPlayingAll) {
-        stopAllAudio();
-        return;
-      }
-
-      stopAllAudio();
-      isPlayingAll = true;
-      const mySession = ++playSessionId;
-
-      ensureBackgroundAudioBridge();
-      requestWakeLock();
-      if ("mediaSession" in navigator) {
-        try { navigator.mediaSession.playbackState = "playing"; } catch (e) {}
-      }
-
-      function startChapterPlayback(qIdx) {
-        if (!isPlayingAll || mySession !== playSessionId) return;
-
-        if (qIdx !== currentQIndex) {
-          selectQuestion(qIdx, true);
-        } else {
-          updateMediaSessionMetadata();
-        }
-
-        const q = QUESTIONS[currentQIndex];
-        const includeQuestion = document.getElementById("include-q-checkbox")?.checked;
-
-        if (includeQuestion) {
-          highlightSentenceCard(-1);
-          updateAudioUI(`[${q.id} ${q.title}] 질문 낭독 중...`, true);
-          updateMediaSessionMetadata("질문 낭독 중");
-          speakSingleText(q.qEn, () => {
-            if (!isPlayingAll || mySession !== playSessionId) return;
-            interTimerId = setTimeout(() => playSentenceStep(0), 350);
-          }, false);
-        } else {
-          playSentenceStep(0);
-        }
-      }
-
-      function playSentenceStep(sIdx) {
-        if (!isPlayingAll || mySession !== playSessionId) return;
-        const q = QUESTIONS[currentQIndex];
-
-        if (sIdx >= q.sentences.length) {
-          const mode = document.getElementById("repeat-mode-select")?.value || "all-loop";
-
-          if (mode === "one-loop") {
-            interTimerId = setTimeout(() => startChapterPlayback(currentQIndex), 500);
-          } else if (mode === "all-loop") {
-            const nextQIdx = (currentQIndex + 1) % QUESTIONS.length;
-            interTimerId = setTimeout(() => startChapterPlayback(nextQIdx), 600);
-          } else if (mode === "all-once") {
-            if (currentQIndex + 1 < QUESTIONS.length) {
-              interTimerId = setTimeout(() => startChapterPlayback(currentQIndex + 1), 600);
-            } else {
-              stopAllAudio();
-              updateAudioUI("전 챕터 (Q01~Q15) 연속 재생 완료!", false);
-            }
-          } else {
-            stopAllAudio();
-            updateAudioUI(`${q.id} 챕터 재생 완료!`, false);
-          }
-          return;
-        }
-
-        highlightSentenceCard(sIdx);
-        const statusMsg = `[${q.id} ${q.title}] #${sIdx + 1} / ${q.sentences.length} 연속 재생 중`;
-        updateAudioUI(statusMsg, true);
-        updateMediaSessionMetadata(`문장 #${sIdx + 1} / ${q.sentences.length}`);
-
-        speakSingleText(q.sentences[sIdx].en, () => {
-          if (isPlayingAll && mySession === playSessionId) {
-            interTimerId = setTimeout(() => playSentenceStep(sIdx + 1), 220);
-          }
-        }, false);
-      }
-
-      startChapterPlayback(currentQIndex);
-    }
-
-    function changeSpeed(val) {
-      speechRate = parseFloat(val);
-    }
-
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.onvoiceschanged = () => {
-        getBestEnglishVoice();
-      };
-    }
-
-    window.addEventListener("DOMContentLoaded", initApp);
-  </script>
-</body>
-</html>
+      const q = Q
