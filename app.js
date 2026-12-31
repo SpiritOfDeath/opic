@@ -1,6 +1,7 @@
 // ==========================================
-// OPIc Green 15 Lite 앱 로직 (질문 선낭독 적용)
+// OPIc Green Lite 앱 로직 (5문항 / 15문항 전환 + 질문 선낭독)
 // ==========================================
+let currentMode = "15"; // '5' | '15'
 let currentQIndex = 0;
 let speechRate = 0.75; // 초급자 추천 기본 배속
 let sentenceRepeatCount = 2;
@@ -16,10 +17,33 @@ let playSessionId = 0;
 let shadowIntervalId = null;
 window.activeUtterance = null;
 
+function getQuestions() {
+  return currentMode === "5" ? QUESTIONS_5 : QUESTIONS_15;
+}
+
+function getCompletedStorageKey() {
+  return currentMode === "5" ? "opic_green5_completed_v1" : "opic_green15_completed_v1";
+}
+
+function loadModeState() {
+  try {
+    const savedMode = localStorage.getItem("opic_green_mode_v1");
+    if (savedMode === "5" || savedMode === "15") {
+      currentMode = savedMode;
+    }
+  } catch (e) {}
+}
+
+function saveModeState() {
+  try {
+    localStorage.setItem("opic_green_mode_v1", currentMode);
+  } catch (e) {}
+}
+
 function loadCompletedState() {
   try {
-    const raw = localStorage.getItem("opic_green15_completed_v1");
-    if (raw) completedMap = JSON.parse(raw) || {};
+    const raw = localStorage.getItem(getCompletedStorageKey());
+    completedMap = raw ? (JSON.parse(raw) || {}) : {};
   } catch (e) {
     completedMap = {};
   }
@@ -27,12 +51,40 @@ function loadCompletedState() {
 
 function saveCompletedState() {
   try {
-    localStorage.setItem("opic_green15_completed_v1", JSON.stringify(completedMap));
+    localStorage.setItem(getCompletedStorageKey(), JSON.stringify(completedMap));
   } catch (e) {}
 }
 
-function initApp() {
+function updateModeButtonsUI() {
+  const btn5 = document.getElementById("mode-btn-5");
+  const btn15 = document.getElementById("mode-btn-15");
+  const scopeOpt = document.getElementById("scope-all-option");
+
+  if (btn5) btn5.classList.toggle("active", currentMode === "5");
+  if (btn15) btn15.classList.toggle("active", currentMode === "15");
+  if (scopeOpt) {
+    scopeOpt.innerText = currentMode === "5" ? "Q01~Q05 전체 순환" : "Q01~Q15 전체 순환";
+  }
+}
+
+function switchMode(mode) {
+  if (mode !== "5" && mode !== "15") return;
+  if (currentMode === mode) return;
+
+  stopAllAudio();
+  currentMode = mode;
+  currentQIndex = 0;
+  saveModeState();
   loadCompletedState();
+  updateModeButtonsUI();
+  renderTabs();
+  renderQuestion();
+}
+
+function initApp() {
+  loadModeState();
+  loadCompletedState();
+  updateModeButtonsUI();
   renderTabs();
   renderQuestion();
   setupMediaSessionHandlers();
@@ -40,7 +92,8 @@ function initApp() {
 
 // 암기 완료 체크
 function toggleQuestionCompleted() {
-  const qId = QUESTIONS[currentQIndex].id;
+  const list = getQuestions();
+  const qId = list[currentQIndex].id;
   completedMap[qId] = !completedMap[qId];
   saveCompletedState();
   renderTabs();
@@ -48,7 +101,8 @@ function toggleQuestionCompleted() {
 }
 
 function updateCompleteButtonUI() {
-  const qId = QUESTIONS[currentQIndex].id;
+  const list = getQuestions();
+  const qId = list[currentQIndex].id;
   const isDone = !!completedMap[qId];
   const btn = document.getElementById("complete-toggle-btn");
   if (btn) {
@@ -56,10 +110,10 @@ function updateCompleteButtonUI() {
     btn.classList.toggle("done", isDone);
   }
 
-  const doneCount = QUESTIONS.filter(q => !!completedMap[q.id]).length;
+  const doneCount = list.filter(q => !!completedMap[q.id]).length;
   const badge = document.getElementById("completed-count-badge");
   if (badge) {
-    badge.innerText = `✅ 완료 ${doneCount} / ${QUESTIONS.length}`;
+    badge.innerText = `✅ 완료 ${doneCount} / ${list.length}`;
   }
 }
 
@@ -68,7 +122,8 @@ function renderTabs() {
   const container = document.getElementById("question-tabs");
   if (!container) return;
 
-  container.innerHTML = QUESTIONS.map((q, idx) => {
+  const list = getQuestions();
+  container.innerHTML = list.map((q, idx) => {
     const isActive = idx === currentQIndex;
     const isDone = !!completedMap[q.id];
     const cls = ["tab-btn", isDone ? "done" : "", isActive ? "active" : ""].join(" ");
@@ -78,7 +133,7 @@ function renderTabs() {
 
   const badge = document.getElementById("progress-badge");
   if (badge) {
-    badge.innerText = `${QUESTIONS[currentQIndex].id} (${currentQIndex + 1} / ${QUESTIONS.length})`;
+    badge.innerText = `${list[currentQIndex].id} (${currentQIndex + 1} / ${list.length})`;
   }
 
   updateCompleteButtonUI();
@@ -100,7 +155,8 @@ function selectQuestion(idx) {
 
 // 질문 + 문장 렌더링 (가리기 없음, 한글 발음 항상 표시)
 function renderQuestion() {
-  const q = QUESTIONS[currentQIndex];
+  const list = getQuestions();
+  const q = list[currentQIndex];
 
   const bundleEl = document.getElementById("q-bundle-badge");
   const typeEl = document.getElementById("q-type-badge");
@@ -133,7 +189,8 @@ function getRoleClass(roleText) {
 }
 
 function renderSentences() {
-  const q = QUESTIONS[currentQIndex];
+  const list = getQuestions();
+  const q = list[currentQIndex];
   const container = document.getElementById("sentence-list");
   if (!container) return;
 
@@ -174,12 +231,14 @@ function setupMediaSessionHandlers() {
         if (isPlayingAll) pausePlayAll();
       });
       navigator.mediaSession.setActionHandler("previoustrack", () => {
-        const prevIdx = (currentQIndex - 1 + QUESTIONS.length) % QUESTIONS.length;
+        const list = getQuestions();
+        const prevIdx = (currentQIndex - 1 + list.length) % list.length;
         selectQuestion(prevIdx);
         startPlayAllFrom(-1);
       });
       navigator.mediaSession.setActionHandler("nexttrack", () => {
-        const nextIdx = (currentQIndex + 1) % QUESTIONS.length;
+        const list = getQuestions();
+        const nextIdx = (currentQIndex + 1) % list.length;
         selectQuestion(nextIdx);
         startPlayAllFrom(-1);
       });
@@ -190,11 +249,12 @@ function setupMediaSessionHandlers() {
 function updateCarPlayMetadata(subTitle) {
   try {
     if ("mediaSession" in navigator && typeof MediaMetadata !== "undefined") {
-      const q = QUESTIONS[currentQIndex];
+      const list = getQuestions();
+      const q = list[currentQIndex];
       navigator.mediaSession.metadata = new MediaMetadata({
         title: `${q.title} (${q.bundle})`,
         artist: subTitle || q.situationKo,
-        album: "OPIc Green 15 Lite"
+        album: `OPIc Green ${currentMode}`
       });
     }
   } catch (e) {}
@@ -290,7 +350,6 @@ function updateAudioUI(statusText, state) {
   }
 }
 
-// 질문 카드 강조 (style.css 수정 없이 인라인 스타일로 처리)
 function highlightQuestionCard(mode) {
   const qCard = document.querySelector(".question-card");
   if (!qCard) return;
@@ -315,7 +374,8 @@ function highlightQuestionCard(mode) {
 
 function highlightSentenceCard(idx, mode) {
   currentPlayingSentenceIdx = idx;
-  const q = QUESTIONS[currentQIndex];
+  const list = getQuestions();
+  const q = list[currentQIndex];
   q.sentences.forEach((_, i) => {
     const card = document.getElementById(`sentence-card-${i}`);
     if (!card) return;
@@ -467,7 +527,7 @@ function pausePlayAll() {
 function handlePlayPause() {
   if (isPlayingAll) pausePlayAll();
   else if (isPausedAll) startPlayAllFrom(pausedSentenceIdx);
-  else startPlayAllFrom(-1); // 처음부터 재생 시 질문 먼저 낭독
+  else startPlayAllFrom(-1);
 }
 
 function startPlayAllFrom(startIdx) {
@@ -481,7 +541,8 @@ function startPlayAllFrom(startIdx) {
 
   function playStep(idx) {
     if (!isPlayingAll || mySession !== playSessionId) return;
-    const q = QUESTIONS[currentQIndex];
+    const list = getQuestions();
+    const q = list[currentQIndex];
 
     // 1단계: 질문을 먼저 읽어준 뒤 0.6초 호흡 후 #1번 답변으로 이동
     if (idx === -1) {
@@ -507,14 +568,14 @@ function startPlayAllFrom(startIdx) {
     if (idx >= q.sentences.length) {
       highlightQuestionCard("none");
       if (playScope === "all_loop") {
-        currentQIndex = (currentQIndex + 1) % QUESTIONS.length;
+        currentQIndex = (currentQIndex + 1) % list.length;
         pausedSentenceIdx = -1;
         renderTabs();
         renderQuestion();
-        playStep(-1); // 다음 문항도 질문부터 낭독
+        playStep(-1);
       } else if (playScope === "single_loop") {
         pausedSentenceIdx = -1;
-        playStep(-1); // 다시 질문부터 반복
+        playStep(-1);
       } else {
         isPlayingAll = false;
         isPausedAll = false;
@@ -557,7 +618,8 @@ function startPlayAllFrom(startIdx) {
 function speakQuestion() {
   stopAllAudio();
   const mySession = ++playSessionId;
-  const q = QUESTIONS[currentQIndex];
+  const list = getQuestions();
+  const q = list[currentQIndex];
   highlightQuestionCard("playing");
   updateCarPlayMetadata("질문 듣기: " + q.situationKo);
   updateAudioUI("🚗 CarPlay로 에바 질문 낭독 중...", "playing");
@@ -573,7 +635,8 @@ function speakQuestion() {
 function speakSingleSentence(idx) {
   stopAllAudio();
   const mySession = ++playSessionId;
-  const q = QUESTIONS[currentQIndex];
+  const list = getQuestions();
+  const q = list[currentQIndex];
   highlightSentenceCard(idx, "playing");
 
   speakSentenceWithRepeat(
