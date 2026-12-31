@@ -1,5 +1,5 @@
 // ==========================================
-// OPIc Green 15 Lite 앱 로직
+// OPIc Green 15 Lite 앱 로직 (질문 선낭독 적용)
 // ==========================================
 let currentQIndex = 0;
 let speechRate = 0.75; // 초급자 추천 기본 배속
@@ -10,7 +10,7 @@ let playScope = "all_loop"; // 'all_loop' | 'single_loop' | 'single_once'
 let completedMap = {};
 let isPlayingAll = false;
 let isPausedAll = false;
-let pausedSentenceIdx = 0;
+let pausedSentenceIdx = -1; // -1이면 질문, 0 이상이면 해당 문장 번호
 let currentPlayingSentenceIdx = -1;
 let playSessionId = 0;
 let shadowIntervalId = null;
@@ -176,12 +176,12 @@ function setupMediaSessionHandlers() {
       navigator.mediaSession.setActionHandler("previoustrack", () => {
         const prevIdx = (currentQIndex - 1 + QUESTIONS.length) % QUESTIONS.length;
         selectQuestion(prevIdx);
-        startPlayAllFrom(0);
+        startPlayAllFrom(-1);
       });
       navigator.mediaSession.setActionHandler("nexttrack", () => {
         const nextIdx = (currentQIndex + 1) % QUESTIONS.length;
         selectQuestion(nextIdx);
-        startPlayAllFrom(0);
+        startPlayAllFrom(-1);
       });
     }
   } catch (e) {}
@@ -279,12 +279,37 @@ function updateAudioUI(statusText, state) {
       btn.innerHTML = "⏸️ 일시정지";
       btn.style.backgroundColor = "#f59e0b";
     } else if (isPausedAll) {
-      btn.innerHTML = `▶️ 이어듣기 (#${pausedSentenceIdx + 1}번부터)`;
+      btn.innerHTML = pausedSentenceIdx === -1
+        ? "▶️ 이어듣기 (질문부터)"
+        : `▶️ 이어듣기 (#${pausedSentenceIdx + 1}번부터)`;
       btn.style.backgroundColor = "#2563eb";
     } else {
       btn.innerHTML = "▶️ 전체 연속 낭독";
       btn.style.backgroundColor = "#059669";
     }
+  }
+}
+
+// 질문 카드 강조 (style.css 수정 없이 인라인 스타일로 처리)
+function highlightQuestionCard(mode) {
+  const qCard = document.querySelector(".question-card");
+  if (!qCard) return;
+
+  if (mode === "playing") {
+    qCard.style.backgroundColor = "#ecfdf5";
+    qCard.style.borderColor = "#059669";
+    qCard.style.boxShadow = "0 4px 14px rgba(5, 150, 105, 0.2)";
+    try {
+      qCard.scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (e) {}
+  } else if (mode === "paused") {
+    qCard.style.backgroundColor = "#fffbeb";
+    qCard.style.borderColor = "#f59e0b";
+    qCard.style.boxShadow = "0 4px 14px rgba(245, 158, 11, 0.18)";
+  } else {
+    qCard.style.backgroundColor = "#ffffff";
+    qCard.style.borderColor = "#10b981";
+    qCard.style.boxShadow = "0 4px 12px rgba(16, 185, 129, 0.08)";
   }
 }
 
@@ -404,11 +429,13 @@ function stopAllAudio() {
   clearShadowTimers();
   isPlayingAll = false;
   isPausedAll = false;
-  pausedSentenceIdx = 0;
+  pausedSentenceIdx = -1;
+  currentPlayingSentenceIdx = -1;
   try {
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   } catch (e) {}
   stopCarPlayStream();
+  highlightQuestionCard("none");
   highlightSentenceCard(-1, "none");
   updateAudioUI("차량/블루투스 오디오 대기 중", "idle");
 }
@@ -419,20 +446,28 @@ function pausePlayAll() {
   clearShadowTimers();
   isPlayingAll = false;
   isPausedAll = true;
-  pausedSentenceIdx = currentPlayingSentenceIdx >= 0 ? currentPlayingSentenceIdx : 0;
+  pausedSentenceIdx = currentPlayingSentenceIdx;
 
   try {
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   } catch (e) {}
   stopCarPlayStream();
-  highlightSentenceCard(pausedSentenceIdx, "paused");
-  updateAudioUI(`⏸️ #${pausedSentenceIdx + 1}번 문장에서 일시정지됨`, "paused");
+
+  if (pausedSentenceIdx === -1) {
+    highlightSentenceCard(-1, "none");
+    highlightQuestionCard("paused");
+    updateAudioUI("⏸️ 질문에서 일시정지됨", "paused");
+  } else {
+    highlightQuestionCard("none");
+    highlightSentenceCard(pausedSentenceIdx, "paused");
+    updateAudioUI(`⏸️ #${pausedSentenceIdx + 1}번 문장에서 일시정지됨`, "paused");
+  }
 }
 
 function handlePlayPause() {
   if (isPlayingAll) pausePlayAll();
   else if (isPausedAll) startPlayAllFrom(pausedSentenceIdx);
-  else startPlayAllFrom(0);
+  else startPlayAllFrom(-1); // 처음부터 재생 시 질문 먼저 낭독
 }
 
 function startPlayAllFrom(startIdx) {
@@ -448,19 +483,42 @@ function startPlayAllFrom(startIdx) {
     if (!isPlayingAll || mySession !== playSessionId) return;
     const q = QUESTIONS[currentQIndex];
 
+    // 1단계: 질문을 먼저 읽어준 뒤 0.6초 호흡 후 #1번 답변으로 이동
+    if (idx === -1) {
+      pausedSentenceIdx = -1;
+      currentPlayingSentenceIdx = -1;
+      highlightSentenceCard(-1, "none");
+      highlightQuestionCard("playing");
+      updateCarPlayMetadata(`[${q.id}] 질문 듣기`);
+      updateAudioUI(`🚗 ${q.id} 질문 낭독 중...`, "playing");
+
+      speakSingleText(q.qEn, () => {
+        if (!isPlayingAll || mySession !== playSessionId) return;
+        setTimeout(() => {
+          if (isPlayingAll && mySession === playSessionId) {
+            playStep(0);
+          }
+        }, 600);
+      }, true);
+      return;
+    }
+
+    // 모든 답변 문장이 끝난 뒤 처리
     if (idx >= q.sentences.length) {
+      highlightQuestionCard("none");
       if (playScope === "all_loop") {
         currentQIndex = (currentQIndex + 1) % QUESTIONS.length;
-        pausedSentenceIdx = 0;
+        pausedSentenceIdx = -1;
         renderTabs();
         renderQuestion();
-        playStep(0);
+        playStep(-1); // 다음 문항도 질문부터 낭독
       } else if (playScope === "single_loop") {
-        playStep(0);
+        pausedSentenceIdx = -1;
+        playStep(-1); // 다시 질문부터 반복
       } else {
         isPlayingAll = false;
         isPausedAll = false;
-        pausedSentenceIdx = 0;
+        pausedSentenceIdx = -1;
         stopCarPlayStream();
         highlightSentenceCard(-1, "none");
         updateAudioUI("현재 문항 낭독 완료!", "idle");
@@ -468,6 +526,8 @@ function startPlayAllFrom(startIdx) {
       return;
     }
 
+    // 2단계: 답변 문장 순차 낭독
+    highlightQuestionCard("none");
     pausedSentenceIdx = idx;
     highlightSentenceCard(idx, "playing");
 
@@ -498,10 +558,12 @@ function speakQuestion() {
   stopAllAudio();
   const mySession = ++playSessionId;
   const q = QUESTIONS[currentQIndex];
+  highlightQuestionCard("playing");
   updateCarPlayMetadata("질문 듣기: " + q.situationKo);
   updateAudioUI("🚗 CarPlay로 에바 질문 낭독 중...", "playing");
   speakSingleText(q.qEn, () => {
     if (mySession === playSessionId) {
+      highlightQuestionCard("none");
       stopCarPlayStream();
       updateAudioUI("차량/블루투스 오디오 대기 중", "idle");
     }
