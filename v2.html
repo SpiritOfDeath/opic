@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OPIc Green 15 - 한글 발음 & CarPlay Lite</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+
+  <!-- CarPlay / 블루투스 미디어 세션 유지용 무음 오디오 -->
+  <audio id="carplay-silent-audio" loop playsinline preload="auto" src="data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA=="></audio>
+
+  <!-- 상단 헤더 -->
+  <header class="app-header">
+    <div class="header-top">
+      <div>
+        <div class="brand-row">
+          <span class="brand-title">🟢 OPIc Green 15</span>
+          <span class="brand-badge">한글 발음 · Lite</span>
+        </div>
+        <p class="brand-sub">서론 ➔ 육하원칙 ➔ 결론 · 1~15번 상황묶음</p>
+      </div>
+      <div class="header-badges">
+        <span id="progress-badge" class="badge-progress">Q01 / 15</span>
+        <span id="completed-count-badge" class="badge-done">✅ 완료 0 / 15</span>
+      </div>
+    </div>
+
+    <!-- 1~15번 탭 -->
+    <div id="question-tabs" class="question-tabs no-scrollbar"></div>
+  </header>
+
+  <!-- 메인 영역 -->
+  <main class="main-wrap">
+
+    <!-- 질문 및 키워드 인식 카드 -->
+    <section class="question-card">
+      <div class="q-card-top">
+        <div class="q-badges">
+          <span id="q-bundle-badge" class="bundle-badge">콤보 묶음</span>
+          <span id="q-type-badge" class="type-badge">유형</span>
+        </div>
+        <div class="q-actions">
+          <button type="button" id="complete-toggle-btn" class="btn-complete" onclick="toggleQuestionCompleted()">⬜ 암기 완료</button>
+          <button type="button" class="btn-listen-q" onclick="speakQuestion()">🔊 질문 듣기</button>
+        </div>
+      </div>
+
+      <!-- 문제 상황 인식 박스 -->
+      <div class="situation-box">
+        <div class="situation-title-row">
+          <span class="situation-tag">🎯 문제 인식</span>
+          <span id="q-situation-ko" class="situation-text"></span>
+        </div>
+        <div class="keyword-row">
+          <span class="keyword-label">👂 캐치 키워드:</span>
+          <div id="q-catch-keywords" class="keyword-list"></div>
+        </div>
+        <p id="q-strategy-tip" class="strategy-tip"></p>
+      </div>
+
+      <!-- 에바의 질문 (영어 + 한글 발음 + 해석) -->
+      <div class="eva-question">
+        <h1 id="q-en" class="q-en"></h1>
+        <p id="q-pron" class="q-pron"></p>
+        <p id="q-ko" class="q-ko"></p>
+      </div>
+    </section>
+
+    <!-- 답변 문장 리스트 (가리기 없이 항상 전체 공개) -->
+    <div class="list-guide">💡 서론 ➔ 육하원칙(Who/Where/What/Why) ➔ 결론(In conclusion)</div>
+    <section id="sentence-list"></section>
+
+  </main>
+
+  <!-- 하단 고정 오디오 컨트롤 바 -->
+  <footer class="audio-footer">
+    <div class="footer-inner">
+      <!-- 1열: 상태 + 재생 범위 -->
+      <div class="status-row">
+        <div class="status-left">
+          <span id="audio-status-dot" class="status-dot"></span>
+          <span id="audio-status-text" class="status-text">차량/블루투스 오디오 대기 중</span>
+        </div>
+        <div class="scope-wrap">
+          <label for="play-mode-select">🔄 범위:</label>
+          <select id="play-mode-select" onchange="changePlayScope(this.value)">
+            <option value="all_loop" selected>Q01~Q15 전체 순환</option>
+            <option value="single_loop">현재 문항 무한반복</option>
+            <option value="single_once">현재 문항 1회 재생</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 2열: 배속 / 반복 / 따라할 텀 -->
+      <div class="option-grid">
+        <div class="option-item">
+          <label for="speed-select">⚡배속</label>
+          <select id="speed-select" onchange="changeSpeed(this.value)">
+            <option value="0.85">0.85x</option>
+            <option value="1.0" selected>1.0x</option>
+            <option value="1.15">1.15x</option>
+          </select>
+        </div>
+        <div class="option-item option-repeat">
+          <label for="repeat-select">🔁반복</label>
+          <select id="repeat-select" onchange="changeSentenceRepeat(this.value)">
+            <option value="1">1번</option>
+            <option value="2" selected>2번씩</option>
+            <option value="3">3번씩</option>
+          </select>
+        </div>
+        <div class="option-item option-delay">
+          <label for="delay-select">🗣️텀</label>
+          <select id="delay-select" onchange="changeShadowDelay(this.value)">
+            <option value="0">없음</option>
+            <option value="2">2초</option>
+            <option value="3" selected>3초</option>
+            <option value="5">5초</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 3열: 메인 버튼 -->
+      <div class="btn-grid">
+        <button type="button" class="btn-sub" onclick="speakQuestion()">🎧 질문만</button>
+        <button type="button" id="play-pause-btn" class="btn-main" onclick="handlePlayPause()">▶️ 전체 연속 낭독</button>
+        <button type="button" class="btn-stop" onclick="stopAllAudio()">⏹️ 정지</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 데이터 먼저 로드, 그다음 앱 로직 로드 -->
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
