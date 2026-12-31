@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>OPIc Green 15 - 한글 발음 & CarPlay Lite</title>
-  <link rel="stylesheet" href="./style.css?v=2" />
+  <title>OPIc Green - 5문항 / 15문항 전환 & CarPlay Lite</title>
+  <link rel="stylesheet" href="./style.css?v=7" />
 </head>
 <body>
 
@@ -16,10 +16,13 @@
     <div class="header-top">
       <div>
         <div class="brand-row">
-          <span class="brand-title">🟢 OPIc Green 15</span>
+          <span class="brand-title">🟢 OPIc Green</span>
           <span class="brand-badge">한글 발음 · Lite</span>
         </div>
-        <p class="brand-sub">서론 ➔ 육하원칙 ➔ 결론 · 1~15번 상황묶음</p>
+        <div class="mode-switch">
+          <button type="button" id="mode-btn-5" class="mode-btn" onclick="switchMode('5')">⚡ 5문항 초압축</button>
+          <button type="button" id="mode-btn-15" class="mode-btn active" onclick="switchMode('15')">📋 15문항 상황별</button>
+        </div>
       </div>
       <div class="header-badges">
         <span id="progress-badge" class="badge-progress">Q01 / 15</span>
@@ -27,7 +30,7 @@
       </div>
     </div>
 
-    <!-- 1~15번 탭 -->
+    <!-- 문항 탭 -->
     <div id="question-tabs" class="question-tabs no-scrollbar"></div>
   </header>
 
@@ -69,7 +72,7 @@
     </section>
 
     <!-- 답변 문장 리스트 (가리기 없이 항상 전체 공개) -->
-    <div class="list-guide">💡 서론 ➔ 육하원칙(Who/Where/What/Why) ➔ 결론(In conclusion)</div>
+    <div class="list-guide">💡 서론 ➔ 육하원칙(Who/Where/What/Why) ➔ 결론(Thank you!)</div>
     <section id="sentence-list"></section>
 
   </main>
@@ -86,7 +89,7 @@
         <div class="scope-wrap">
           <label for="play-mode-select">🔄 범위:</label>
           <select id="play-mode-select" onchange="changePlayScope(this.value)">
-            <option value="all_loop" selected>Q01~Q15 전체 순환</option>
+            <option value="all_loop" id="scope-all-option" selected>Q01~Q15 전체 순환</option>
             <option value="single_loop">현재 문항 무한반복</option>
             <option value="single_once">현재 문항 1회 재생</option>
           </select>
@@ -134,7 +137,7 @@
   </footer>
 
   <!-- 데이터 먼저 로드, 그다음 앱 로직 로드 -->
-  <script src="./data.js?v=5"></script>
-  <script src="./app.js?v=3"></script>
+  <script src="./data.js?v=7"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>
