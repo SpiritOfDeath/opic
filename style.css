@@ -64,10 +64,29 @@ button {
   border-radius: 999px;
 }
 
-.brand-sub {
-  font-size: 11px;
+/* 5문항 / 15문항 전환 버튼 */
+.mode-switch {
+  display: flex;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.mode-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #34d399;
+  background: rgba(6, 78, 59, 0.6);
   color: #a7f3d0;
-  margin: 3px 0 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  transition: all 0.15s;
+}
+
+.mode-btn.active {
+  background: #fbbf24;
+  border-color: #fbbf24;
+  color: #064e3b;
+  font-weight: 900;
 }
 
 .header-badges {
