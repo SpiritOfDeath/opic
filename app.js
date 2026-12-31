@@ -2,7 +2,7 @@
 // OPIc Green 15 Lite 앱 로직
 // ==========================================
 let currentQIndex = 0;
-let speechRate = 1.0;
+let speechRate = 0.75; // 초급자 추천 기본 배속
 let sentenceRepeatCount = 2;
 let shadowDelaySec = 3;
 let playScope = "all_loop"; // 'all_loop' | 'single_loop' | 'single_once'
