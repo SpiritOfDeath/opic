@@ -4,7 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>OPIc Green - 5문항 / 15문항 전환 & CarPlay Lite</title>
-  <link rel="stylesheet" href="./style.css?v=7" />
+  <script>
+    // 매 새로고침마다 자동으로 새 버전을 붙여 캐시를 방지합니다.
+    const APP_VERSION = Date.now();
+
+    const cssLink = document.createElement("link");
+    cssLink.rel = "stylesheet";
+    cssLink.href = `./style.css?v=${APP_VERSION}`;
+    document.head.appendChild(cssLink);
+  </script>
 </head>
 <body>
 
@@ -136,8 +144,16 @@
     </div>
   </footer>
 
-  <!-- 데이터 먼저 로드, 그다음 앱 로직 로드 -->
-  <script src="./data.js?v=8"></script>
-  <script src="./app.js?v=7"></script>
+  <!-- data.js 로드 완료 후 app.js 순서대로 로드 -->
+  <script>
+    const dataScript = document.createElement("script");
+    dataScript.src = `./data.js?v=${APP_VERSION}`;
+    dataScript.onload = () => {
+      const appScript = document.createElement("script");
+      appScript.src = `./app.js?v=${APP_VERSION}`;
+      document.body.appendChild(appScript);
+    };
+    document.body.appendChild(dataScript);
+  </script>
 </body>
 </html>
